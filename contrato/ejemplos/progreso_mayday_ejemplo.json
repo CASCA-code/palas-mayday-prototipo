@@ -1,0 +1,213 @@
+{
+ "contrato": "palas.progreso_mayday.v1",
+ "id": "pm-mxmf30no-jcbt",
+ "propietario_datos": "PALAS",
+ "etiqueta": "DATOS PROPIEDAD DE PALAS. Práctica registrada por la app MAYDAY; el laboratorio PALAS es dueño de estos datos.",
+ "generado_por": "MAYDAY app 0.1",
+ "fecha": "2026-12-13T22:30:18.132Z",
+ "piloto": {
+  "id": "piloto-tx4uq5"
+ },
+ "perfil_origen": "p-s-mxmf2m65",
+ "periodo": {
+  "desde": "2026-12-13",
+  "hasta": "2026-12-13"
+ },
+ "dias_practica": 1,
+ "intentos_total": 30,
+ "por_tipo": [
+  {
+   "tipo": "escucha",
+   "habilidad": "numeros",
+   "intentos": 6,
+   "promedio": 33,
+   "promedio_ultimos_5": 40,
+   "nivel_actual": 1
+  },
+  {
+   "tipo": "readback",
+   "habilidad": "readback",
+   "intentos": 3,
+   "promedio": 77,
+   "promedio_ultimos_5": 77,
+   "nivel_actual": 3
+  },
+  {
+   "tipo": "responder",
+   "habilidad": "plain_english",
+   "intentos": 6,
+   "promedio": 86,
+   "promedio_ultimos_5": 91,
+   "nivel_actual": 4
+  },
+  {
+   "tipo": "declarar",
+   "habilidad": "emergencia",
+   "intentos": 6,
+   "promedio": 86,
+   "promedio_ultimos_5": 83,
+   "nivel_actual": 4
+  },
+  {
+   "tipo": "vocab",
+   "habilidad": "plain_english",
+   "intentos": 9,
+   "promedio": 74,
+   "promedio_ultimos_5": 80,
+   "nivel_actual": 4
+  }
+ ],
+ "por_estimulo": [
+  {
+   "estimulo": "ruido",
+   "intentos": 28,
+   "promedio": 73,
+   "nivel_max": 4
+  },
+  {
+   "estimulo": "alarma",
+   "intentos": 0,
+   "promedio": null,
+   "nivel_max": null
+  },
+  {
+   "estimulo": "saturacion",
+   "intentos": 2,
+   "promedio": 100,
+   "nivel_max": 4
+  },
+  {
+   "estimulo": "velocidad",
+   "intentos": 2,
+   "promedio": 100,
+   "nivel_max": 4
+  },
+  {
+   "estimulo": "acento",
+   "intentos": 13,
+   "promedio": 65,
+   "nivel_max": 4
+  },
+  {
+   "estimulo": "presion",
+   "intentos": 15,
+   "promedio": 58,
+   "nivel_max": 3
+  }
+ ],
+ "banderas": [
+  {
+   "tipo": "subir_reto",
+   "estimulo": "ruido",
+   "habilidad": "plain_english",
+   "motivo": "Promedio de 94 en los últimos 5 ejercicios con ruido de cabina y estática en nivel 3 o más.",
+   "evidencia": {
+    "intentos": 5,
+    "promedio": 94
+   }
+  },
+  {
+   "tipo": "subir_reto",
+   "estimulo": "presion",
+   "habilidad": "plain_english",
+   "motivo": "Promedio de 80 en los últimos 5 ejercicios con presión de tiempo en nivel 3 o más.",
+   "evidencia": {
+    "intentos": 5,
+    "promedio": 80
+   }
+  }
+ ],
+ "intentos": [
+  {
+   "fecha": "2026-12-13T22:30:16.728Z",
+   "dia": "2026-12-13",
+   "tipo": "responder",
+   "item": "Q04",
+   "habilidad": "plain_english",
+   "categoria": "trafico",
+   "estimulo_objetivo": "ruido",
+   "estimulos_aplicados": [
+    "ruido",
+    "saturacion",
+    "velocidad",
+    "acento"
+   ],
+   "nivel": 4,
+   "puntaje": 100,
+   "transcripcion": "escribir",
+   "metricas": {
+    "comprension": 100,
+    "estructura": 100,
+    "completitud": 100,
+    "inteligibilidad": 100,
+    "titubeos": 0,
+    "latencia_ms": null,
+    "say_again": 0
+   }
+  },
+  {
+   "fecha": "2026-12-13T22:30:17.279Z",
+   "dia": "2026-12-13",
+   "tipo": "declarar",
+   "item": "E05",
+   "habilidad": "emergencia",
+   "categoria": "trafico",
+   "estimulo_objetivo": "ruido",
+   "estimulos_aplicados": [
+    "ruido"
+   ],
+   "nivel": 4,
+   "puntaje": 70,
+   "transcripcion": "escribir",
+   "metricas": {
+    "comprension": 50,
+    "estructura": 87,
+    "completitud": 60,
+    "inteligibilidad": 73,
+    "titubeos": 0,
+    "latencia_ms": null,
+    "say_again": 0
+   }
+  },
+  {
+   "fecha": "2026-12-13T22:30:17.630Z",
+   "dia": "2026-12-13",
+   "tipo": "vocab",
+   "item": "v09",
+   "habilidad": "plain_english",
+   "categoria": "trafico",
+   "estimulo_objetivo": "doble_tarea",
+   "estimulos_aplicados": [
+    "ruido",
+    "presion"
+   ],
+   "nivel": 3,
+   "puntaje": 100,
+   "transcripcion": "escribir",
+   "metricas": {
+    "inteligibilidad": 100,
+    "say_again": 0
+   }
+  },
+  {
+   "fecha": "2026-12-13T22:30:17.981Z",
+   "dia": "2026-12-13",
+   "tipo": "vocab",
+   "item": "v16",
+   "habilidad": "plain_english",
+   "categoria": "trafico",
+   "estimulo_objetivo": "doble_tarea",
+   "estimulos_aplicados": [
+    "ruido",
+    "presion"
+   ],
+   "nivel": 3,
+   "puntaje": 100,
+   "transcripcion": "escribir",
+   "metricas": {
+    "inteligibilidad": 100,
+    "say_again": 0
+   }
+  }
+ ]
+}

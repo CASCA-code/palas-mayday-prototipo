@@ -1,0 +1,489 @@
+{
+ "contrato": "palas.perfil.v1",
+ "id": "p-s-mxmf2m65",
+ "propietario_datos": "PALAS",
+ "generado_por": "PALAS Lab 0.1",
+ "fecha": "2026-12-13T22:30:02.480Z",
+ "piloto": {
+  "id": "piloto-tx4uq5",
+  "alias": null
+ },
+ "demo": true,
+ "sesion": {
+  "id": "s-mxmf2m65",
+  "duracion_min": 30.2,
+  "reactivos": 126,
+  "transcripcion": "webspeech"
+ },
+ "linea_base": {
+  "desempeno": 100,
+  "latencia_ms": 1710,
+  "titubeos": 0,
+  "n": 20
+ },
+ "resumen": {
+  "reactivos": 126,
+  "duracion_min": 30.2,
+  "desempeno": 82,
+  "linea_base": {
+   "desempeno": 100,
+   "latencia_ms": 1710,
+   "titubeos": 0,
+   "n": 20
+  },
+  "say_again": 13,
+  "solo_roger": 0,
+  "lenguaje_mitigado": 7,
+  "cambio_idioma": 0,
+  "errores_numero": 9,
+  "tarea_doble": 41,
+  "velocidad_ppm": 148
+ },
+ "estimulos": [
+  {
+   "tipo": "doble_tarea",
+   "n": 25,
+   "desempeno": 68,
+   "delta_vs_base": -32,
+   "latencia_delta_ms": 1485,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "ruido",
+   "n": 25,
+   "desempeno": 70,
+   "delta_vs_base": -30,
+   "latencia_delta_ms": 1647,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "alarma",
+   "n": 25,
+   "desempeno": 71,
+   "delta_vs_base": -29,
+   "latencia_delta_ms": 788,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "acento",
+   "n": 25,
+   "desempeno": 76,
+   "delta_vs_base": -24,
+   "latencia_delta_ms": 702,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "saturacion",
+   "n": 24,
+   "desempeno": 77,
+   "delta_vs_base": -23,
+   "latencia_delta_ms": 1257,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "velocidad",
+   "n": 28,
+   "desempeno": 80,
+   "delta_vs_base": -20,
+   "latencia_delta_ms": 1042,
+   "efecto": "alto"
+  },
+  {
+   "tipo": "presion",
+   "n": 19,
+   "desempeno": 80,
+   "delta_vs_base": -20,
+   "latencia_delta_ms": 807,
+   "efecto": "alto"
+  }
+ ],
+ "habilidades": [
+  {
+   "id": "comprension",
+   "valor": 81,
+   "n": 126,
+   "sin_estres": 100,
+   "bajo_estres": 56,
+   "nivel": 5
+  },
+  {
+   "id": "readback",
+   "valor": 87,
+   "n": 44,
+   "sin_estres": 100,
+   "bajo_estres": 69,
+   "nivel": 5
+  },
+  {
+   "id": "numeros",
+   "valor": 86,
+   "n": 44,
+   "sin_estres": 100,
+   "bajo_estres": 78,
+   "nivel": 5
+  },
+  {
+   "id": "estructura",
+   "valor": 87,
+   "n": 101,
+   "sin_estres": 100,
+   "bajo_estres": 67,
+   "nivel": 5
+  },
+  {
+   "id": "diccion",
+   "valor": 87,
+   "n": 101,
+   "sin_estres": 97,
+   "bajo_estres": 63,
+   "nivel": 5
+  },
+  {
+   "id": "inteligibilidad",
+   "valor": 87,
+   "n": 101,
+   "sin_estres": 100,
+   "bajo_estres": 73,
+   "nivel": 5
+  },
+  {
+   "id": "completitud",
+   "valor": 85,
+   "n": 101,
+   "sin_estres": 100,
+   "bajo_estres": 66,
+   "nivel": 5
+  },
+  {
+   "id": "fluidez",
+   "valor": 88,
+   "n": 101,
+   "sin_estres": 100,
+   "bajo_estres": 72,
+   "nivel": 5
+  },
+  {
+   "id": "latencia",
+   "valor": 76,
+   "n": 126,
+   "sin_estres": 96,
+   "bajo_estres": 27,
+   "nivel": 4
+  },
+  {
+   "id": "plain_english",
+   "valor": 83,
+   "n": 57,
+   "sin_estres": 100,
+   "bajo_estres": 64,
+   "nivel": 5
+  },
+  {
+   "id": "emergencia",
+   "valor": 63,
+   "n": 19,
+   "sin_estres": 100,
+   "bajo_estres": 33,
+   "nivel": 4
+  }
+ ],
+ "categorias": [
+  {
+   "id": "trafico",
+   "valor": 67,
+   "n": 3
+  },
+  {
+   "id": "meteo",
+   "valor": 67,
+   "n": 6
+  },
+  {
+   "id": "combustible",
+   "valor": 75,
+   "n": 3
+  },
+  {
+   "id": "fijos",
+   "valor": 76,
+   "n": 4
+  },
+  {
+   "id": "no_estandar",
+   "valor": 77,
+   "n": 13
+  },
+  {
+   "id": "relay",
+   "valor": 78,
+   "n": 19
+  },
+  {
+   "id": "emergencia",
+   "valor": 82,
+   "n": 10
+  },
+  {
+   "id": "rodaje",
+   "valor": 83,
+   "n": 25
+  },
+  {
+   "id": "numeros",
+   "valor": 88,
+   "n": 25
+  },
+  {
+   "id": "falla",
+   "valor": 89,
+   "n": 12
+  },
+  {
+   "id": "medico",
+   "valor": 89,
+   "n": 6
+  }
+ ],
+ "areas_de_oportunidad": [
+  {
+   "habilidad": "comprension",
+   "estimulo": "doble_tarea",
+   "categoria": null,
+   "valor": 66,
+   "sin_estres": 100,
+   "texto": "Comprensión con tarea doble: 66 (sin estímulos: 100)",
+   "prioridad": 1
+  },
+  {
+   "habilidad": "completitud",
+   "estimulo": "ruido",
+   "categoria": null,
+   "valor": 68,
+   "sin_estres": 100,
+   "texto": "Completitud con ruido de cabina y estática: 68 (sin estímulos: 100)",
+   "prioridad": 2
+  },
+  {
+   "habilidad": "estructura",
+   "estimulo": "ruido",
+   "categoria": null,
+   "valor": 71,
+   "sin_estres": 100,
+   "texto": "Estructura del mensaje con ruido de cabina y estática: 71 (sin estímulos: 100)",
+   "prioridad": 3
+  },
+  {
+   "habilidad": "inteligibilidad",
+   "estimulo": "ruido",
+   "categoria": null,
+   "valor": 72,
+   "sin_estres": 100,
+   "texto": "Inteligibilidad con ruido de cabina y estática: 72 (sin estímulos: 100)",
+   "prioridad": 4
+  },
+  {
+   "habilidad": "emergencia",
+   "estimulo": null,
+   "categoria": null,
+   "valor": 63,
+   "texto": "Declarar MAYDAY / PAN PAN: 63 de 100",
+   "prioridad": 5
+  },
+  {
+   "habilidad": null,
+   "estimulo": null,
+   "categoria": "trafico",
+   "valor": 67,
+   "texto": "Tráfico: 67 de 100",
+   "prioridad": 6
+  },
+  {
+   "habilidad": null,
+   "estimulo": null,
+   "categoria": "meteo",
+   "valor": 67,
+   "texto": "Meteorología: 67 de 100",
+   "prioridad": 7
+  }
+ ],
+ "recomendacion_mayday": {
+  "minutos_diarios": 10,
+  "ejercicios": [
+   {
+    "tipo": "escucha",
+    "habilidad": "comprension",
+    "categoria": "trafico",
+    "estimulo": "doble_tarea",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "vocab",
+    "habilidad": "comprension",
+    "categoria": "trafico",
+    "estimulo": "doble_tarea",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "declarar",
+    "habilidad": "completitud",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "responder",
+    "habilidad": "completitud",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "declarar",
+    "habilidad": "estructura",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "responder",
+    "habilidad": "estructura",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "readback",
+    "habilidad": "inteligibilidad",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   },
+   {
+    "tipo": "vocab",
+    "habilidad": "inteligibilidad",
+    "categoria": "trafico",
+    "estimulo": "ruido",
+    "nivel_inicial": 3
+   }
+  ]
+ },
+ "exposicion_lab": {
+  "ruido": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "alarma": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "saturacion": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "velocidad": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "acento": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "doble_tarea": {
+   "nivel": 1,
+   "peso": 1
+  },
+  "presion": {
+   "nivel": 1,
+   "peso": 1
+  }
+ },
+ "eda": {
+  "propietario_datos": "PALAS",
+  "fuente": "simulado",
+  "simulado": true,
+  "calidad": {
+   "ok": true,
+   "fs_hz": 10,
+   "en_rango": 100,
+   "cobertura": 100,
+   "plana": false,
+   "motivo": null
+  },
+  "scl_base_us": 3.914,
+  "umbral_scr_us": 0.02,
+  "ventana_respuesta_ms": [
+   1000,
+   5000
+  ],
+  "scr_total": 38,
+  "por_estimulo": [
+   {
+    "tipo": "alarma",
+    "n": 25,
+    "respuestas": 15,
+    "tasa": 60,
+    "amp_media_us": 0.034,
+    "latencia_media_ms": 2594
+   },
+   {
+    "tipo": "ruido",
+    "n": 25,
+    "respuestas": 14,
+    "tasa": 56,
+    "amp_media_us": 0.029,
+    "latencia_media_ms": 3098
+   },
+   {
+    "tipo": "saturacion",
+    "n": 24,
+    "respuestas": 10,
+    "tasa": 42,
+    "amp_media_us": 0.03,
+    "latencia_media_ms": 2655
+   },
+   {
+    "tipo": "presion",
+    "n": 19,
+    "respuestas": 7,
+    "tasa": 37,
+    "amp_media_us": 0.035,
+    "latencia_media_ms": 3813
+   },
+   {
+    "tipo": "doble_tarea",
+    "n": 25,
+    "respuestas": 9,
+    "tasa": 36,
+    "amp_media_us": 0.036,
+    "latencia_media_ms": 3279
+   },
+   {
+    "tipo": "velocidad",
+    "n": 28,
+    "respuestas": 7,
+    "tasa": 25,
+    "amp_media_us": 0.027,
+    "latencia_media_ms": 2388
+   },
+   {
+    "tipo": "instruccion",
+    "n": 126,
+    "respuestas": 28,
+    "tasa": 22,
+    "amp_media_us": 0.031,
+    "latencia_media_ms": 2486
+   },
+   {
+    "tipo": "acento",
+    "n": 25,
+    "respuestas": 4,
+    "tasa": 16,
+    "amp_media_us": 0.032,
+    "latencia_media_ms": 2592
+   }
+  ],
+  "peso_fusion_eje_y": 0.4
+ },
+ "fc": null,
+ "simulador": null
+}

@@ -1,0 +1,68 @@
+:root { --fondo: #0f1b2d; --fondo2: #16263d; --linea: #263a56; --texto: #eef2f7; --texto2: #a9b6c8; --ambar: #f2a93b; --bien: #4fb286; --medio: #e3b341; --mal: #e2614f; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { max-width: 560px; margin: 0 auto; padding: 0 16px 40px; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; }
+.marca { font-weight: 800; letter-spacing: .14em; color: var(--ambar); font-size: 20px; }
+.marca span { display: block; font-weight: 500; letter-spacing: 0; color: var(--texto2); font-size: 12px; }
+.racha { font-size: 13px; color: var(--texto2); }
+h1 { font-size: 22px; margin: 10px 0 6px; line-height: 1.25; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--texto2); margin: 26px 0 10px; font-weight: 600; }
+.tarjeta { background: var(--fondo2); border: 1px solid var(--linea); border-radius: 14px; padding: 14px 16px; margin-top: 6px; }
+.tarjeta.aviso { border-color: var(--ambar); margin-top: 18px; }
+.tarjeta b { color: var(--ambar); }
+.nota { color: var(--texto2); font-size: 14px; margin: 6px 0; }
+.centro { text-align: center; }
+.pie { color: var(--texto2); font-size: 12px; margin-top: 34px; }
+.pie a { color: var(--ambar); }
+.plan { list-style: none; padding: 0; margin: 0; counter-reset: p; }
+.plan li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
+.plan li::before { counter-increment: p; content: counter(p); flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--linea); color: var(--texto); font-size: 13px; display: grid; place-items: center; }
+.plan small { display: block; color: var(--texto2); font-size: 12.5px; }
+button, .file { font: inherit; cursor: pointer; border: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+button img, .file img { width: 18px; height: 18px; }
+.primario { background: var(--ambar); color: #1a1205; font-weight: 700; padding: 14px 18px; width: 100%; margin-top: 16px; min-height: 52px; }
+.primario img { filter: brightness(0); }
+.sec, .file { background: transparent; color: var(--texto); border: 1px solid var(--linea); padding: 11px 14px; min-height: 46px; }
+.sec img, .file img { filter: invert(1); opacity: .8; }
+.file input { display: none; }
+.link { background: none; color: var(--texto2); text-decoration: underline; margin: 22px auto 0; display: block; padding: 8px; }
+.botones { display: flex; flex-direction: column; gap: 10px; }
+.campo { margin-top: 14px; }
+.campo label { display: block; font-size: 13px; color: var(--texto2); margin-bottom: 4px; }
+select, textarea { width: 100%; background: var(--fondo2); color: var(--texto); border: 1px solid var(--linea); border-radius: 10px; padding: 11px; font: inherit; }
+.msg { min-height: 1.2em; color: var(--ambar); font-size: 14px; }
+.fila { display: grid; grid-template-columns: 1fr 120px 34px; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+.fila-b { height: 8px; background: var(--linea); border-radius: 4px; overflow: hidden; }
+.fila-b span { display: block; height: 100%; background: var(--ambar); }
+.fila-v { text-align: right; color: var(--texto2); font-variant-numeric: tabular-nums; }
+.fila-x { grid-column: 1 / -1; color: var(--texto2); font-size: 12.5px; margin-top: -4px; }
+.bien { background: var(--bien) !important; } .medio { background: var(--medio) !important; } .mal { background: var(--mal) !important; }
+.prog { height: 6px; background: var(--linea); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.prog span { display: block; height: 100%; background: var(--ambar); width: 0; transition: width .3s; }
+.e-cab { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--texto2); }
+.chip { background: var(--linea); color: var(--texto); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+.chip.suave { background: transparent; border: 1px solid var(--linea); color: var(--texto2); }
+.instr { color: var(--texto2); margin: 0 0 12px; }
+.card-dato { background: #fff7e6; color: #1a1205; border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-bottom: 12px; }
+.radio-btn { width: 100%; min-height: 96px; background: var(--fondo2); color: var(--texto); border: 2px solid var(--ambar); border-radius: 18px; font-size: 18px; font-weight: 700; flex-direction: column; gap: 6px; }
+.radio-btn img { width: 30px; height: 30px; filter: invert(72%) sepia(60%) saturate(800%) hue-rotate(350deg); }
+.radio-btn.sonando { background: #20324d; }
+.opciones { display: grid; gap: 10px; margin-top: 16px; }
+.opciones button { background: var(--fondo2); color: var(--texto); border: 1px solid var(--linea); padding: 14px; min-height: 52px; font-size: 17px; justify-content: flex-start; }
+.opciones button.ok { border-color: var(--bien); background: rgba(79,178,134,.15); }
+.opciones button.no { border-color: var(--mal); background: rgba(226,97,79,.15); }
+#e-voz { margin-top: 16px; }
+.mic { width: 100%; min-height: 64px; background: var(--fondo2); color: var(--texto); border: 1px solid var(--linea); font-size: 15px; }
+.mic img { filter: invert(1); width: 22px; height: 22px; }
+.mic.grabando { border-color: var(--mal); background: rgba(226,97,79,.18); }
+.nivel { height: 4px; background: var(--linea); border-radius: 2px; margin: 8px 0; overflow: hidden; }
+.nivel span { display: block; height: 100%; width: 0; background: var(--bien); }
+.vivo { min-height: 1.3em; color: var(--texto2); font-style: italic; font-size: 14px; }
+textarea { margin-top: 6px; resize: vertical; }
+.fb { margin-top: 18px; border-radius: 14px; padding: 14px 16px; background: var(--fondo2); border-left: 4px solid var(--ambar); font-size: 15px; }
+.fb .p { font-size: 28px; font-weight: 800; }
+.fb .ref { color: var(--texto2); font-size: 14px; margin-top: 8px; }
+.fb ul { margin: 8px 0 0; padding-left: 18px; }
+.fb .si { color: var(--bien); } .fb .falta { color: var(--mal); }

@@ -1,0 +1,444 @@
+{
+ "Xenova/whisper-tiny.en": {
+  "carga": 1644.9000000059605,
+  "out": [
+   {
+    "id": "rb_01",
+    "v": "us",
+    "ms": 2445,
+    "texto": "Aeromexico 452, turn left heading 270.",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_01",
+    "v": "acc",
+    "ms": 2036,
+    "texto": "Iero Mexico 452, turn left heading 270.",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_02",
+    "v": "us",
+    "ms": 2138,
+    "texto": "Valera's 3-1-8, Climb and maintain flight level 350.",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_02",
+    "v": "acc",
+    "ms": 2110,
+    "texto": "Bulleris 318, climb and maintain flight level 350.",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_03",
+    "v": "us",
+    "ms": 1891,
+    "texto": "Viva 815, Squawk 1234",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_03",
+    "v": "acc",
+    "ms": 2096,
+    "texto": "Rever at 1 5, scope 1234.",
+    "rec": 25,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_04",
+    "v": "us",
+    "ms": 2002,
+    "texto": "In Turjet 201, contact Approach 124 decimal 1.",
+    "rec": 80,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_04",
+    "v": "acc",
+    "ms": 2010,
+    "texto": "In Turjet 201, Contact Approach 12 for Decimal 1.",
+    "rec": 60,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_05",
+    "v": "us",
+    "ms": 1944,
+    "texto": "Aeromexico 452 Q NH1021",
+    "rec": 50,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_05",
+    "v": "acc",
+    "ms": 1952,
+    "texto": "Air Mexico 452 Q NH1021",
+    "rec": 25,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_06",
+    "v": "us",
+    "ms": 2078,
+    "texto": "Valerus 318, runway 2-2 left, clear to land.",
+    "rec": 71,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_06",
+    "v": "acc",
+    "ms": 2078,
+    "texto": "Waller is 318, runway 2 to left, cleared to land.",
+    "rec": 71,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_07",
+    "v": "us",
+    "ms": 1983,
+    "texto": "Viva 815, descend and maintain flight level 180.",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_07",
+    "v": "acc",
+    "ms": 1942,
+    "texto": "Viva 815, decent and maintained flight level 180.",
+    "rec": 67,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_08",
+    "v": "us",
+    "ms": 1973,
+    "texto": "In Turja 201, turn right heading 0, 9 or 0.",
+    "rec": 67,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_08",
+    "v": "acc",
+    "ms": 1944,
+    "texto": "Interjet 201, turn right heading 0, 9, 0.",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_09",
+    "v": "us",
+    "ms": 2102,
+    "texto": "Aeromexico 452, turn left heading 240, descend and maintain 3000.",
+    "rec": 100,
+    "crit_ok": 3,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_09",
+    "v": "acc",
+    "ms": 2219,
+    "texto": "Aeromaxico 452, turn left heading 240, descend and maintain 3000.",
+    "rec": 89,
+    "crit_ok": 2,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_10",
+    "v": "us",
+    "ms": 2332,
+    "texto": "Valerus 318, Contact Mexico Center on 1 2 1 Dec. 8, Squawk 4 5 2 1",
+    "rec": 75,
+    "crit_ok": 1,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_10",
+    "v": "acc",
+    "ms": 2190,
+    "texto": "Valerist 318, Contact Mexico Center on 121 Dec. 8, Squad 4521.",
+    "rec": 63,
+    "crit_ok": 1,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_11",
+    "v": "us",
+    "ms": 2143,
+    "texto": "Viva 815, after departure fly heading 170, climb and maintain flight level 240.",
+    "rec": 100,
+    "crit_ok": 3,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_11",
+    "v": "acc",
+    "ms": 2356,
+    "texto": "Viva 815, after departure fly heading 170, climb and maintain flight level 240.",
+    "rec": 100,
+    "crit_ok": 3,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_12",
+    "v": "us",
+    "ms": 2385,
+    "texto": "In Turjet 201, runway 11 cleared for takeoff, wind 220 at 8.",
+    "rec": 89,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_12",
+    "v": "acc",
+    "ms": 2510,
+    "texto": "In Turjet 201, runway 11, cleared for takeoff, wind 220 at 8.",
+    "rec": 89,
+    "crit_ok": 1,
+    "crit_n": 2
+   }
+  ]
+ },
+ "jlvdoorn/whisper-tiny.en-atco2-asr": {
+  "carga": 1829.9000000059605,
+  "out": [
+   {
+    "id": "rb_01",
+    "v": "us",
+    "ms": 1979,
+    "texto": "Arrow Mexico Four Five Two turn left heading two seven zero",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_01",
+    "v": "acc",
+    "ms": 1895,
+    "texto": "Iro Mexiko Four Five Two turn left heading two seven zero",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_02",
+    "v": "us",
+    "ms": 1864,
+    "texto": "Valeras Three One Eight climb and maintain flight level three five zero",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_02",
+    "v": "acc",
+    "ms": 1604,
+    "texto": "ure ure ute",
+    "rec": 0,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_03",
+    "v": "us",
+    "ms": 1737,
+    "texto": "Viva Eight One Five squawk one two three four",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_03",
+    "v": "acc",
+    "ms": 1711,
+    "texto": "Three Five Five squawk one two three four",
+    "rec": 50,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_04",
+    "v": "us",
+    "ms": 1710,
+    "texto": "erjet Two Zero One contact approach one two four decimal one",
+    "rec": 80,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_04",
+    "v": "acc",
+    "ms": 1748,
+    "texto": "one  contact approach one two for decimal one",
+    "rec": 40,
+    "crit_ok": 0,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_05",
+    "v": "us",
+    "ms": 1869,
+    "texto": "Airomexikall four five two QNH one zero two one",
+    "rec": 75,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_05",
+    "v": "acc",
+    "ms": 1798,
+    "texto": "Airomex Echo Four Five Two QNH one zero two one",
+    "rec": 75,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_06",
+    "v": "us",
+    "ms": 1913,
+    "texto": "Valeris Three One Eight runway two two left cleared to land",
+    "rec": 86,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_06",
+    "v": "acc",
+    "ms": 1819,
+    "texto": "Valorice Three One Eight runway two two left cleared to land",
+    "rec": 86,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_07",
+    "v": "us",
+    "ms": 1827,
+    "texto": "Viva Eight One Five descend and maintain flight level one eight zero",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_07",
+    "v": "acc",
+    "ms": 1806,
+    "texto": "Viva Eight One Five descend and maintain flight level one eight zero",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_08",
+    "v": "us",
+    "ms": 1816,
+    "texto": "in Turjet Two Zero One turn right heading zero nine zero",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_08",
+    "v": "acc",
+    "ms": 1778,
+    "texto": "enterjet two zero one turn right heading zero nine zero",
+    "rec": 83,
+    "crit_ok": 1,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_09",
+    "v": "us",
+    "ms": 1880,
+    "texto": "Arrow Mexico Four Five Two turn left heading two four zero descend and maintain three thousand",
+    "rec": 89,
+    "crit_ok": 2,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_09",
+    "v": "acc",
+    "ms": 1872,
+    "texto": "Arrow Mexico Four Five Two turn left heading two four zero descend and maintain three thousand",
+    "rec": 89,
+    "crit_ok": 2,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_10",
+    "v": "us",
+    "ms": 1994,
+    "texto": "Volairus Three One Eight contact Mexico center on one two one decimal eight squawk four five two one",
+    "rec": 88,
+    "crit_ok": 2,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_10",
+    "v": "acc",
+    "ms": 2037,
+    "texto": "Valeriz Three One Eight contact Mexico center on one two one decimal eight squawk four five two one",
+    "rec": 88,
+    "crit_ok": 2,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_11",
+    "v": "us",
+    "ms": 1572,
+    "texto": "",
+    "rec": 0,
+    "crit_ok": 0,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_11",
+    "v": "acc",
+    "ms": 2002,
+    "texto": "Viva Eight One Five after departure fly heading one seven zero climb and maintain flight level two four zero",
+    "rec": 100,
+    "crit_ok": 3,
+    "crit_n": 3
+   },
+   {
+    "id": "rb_12",
+    "v": "us",
+    "ms": 1896,
+    "texto": "Interjet Two Zero One runway one one cleared for takeoff wind two two zero at eight",
+    "rec": 100,
+    "crit_ok": 2,
+    "crit_n": 2
+   },
+   {
+    "id": "rb_12",
+    "v": "acc",
+    "ms": 1913,
+    "texto": "in turget two zero one runway one one cleared for takeoff wind two two zero at eight",
+    "rec": 89,
+    "crit_ok": 1,
+    "crit_n": 2
+   }
+  ]
+ }
+}

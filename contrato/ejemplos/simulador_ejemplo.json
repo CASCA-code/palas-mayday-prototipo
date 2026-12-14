@@ -1,0 +1,27 @@
+{
+  "contrato": "palas.simulador.v1",
+  "fuente": "ejemplo escrito a mano, no es de un simulador real",
+  "sesion_palas": "s-ejemplo",
+  "inicio_unix_ms": 1765650000000,
+  "eventos": [
+    {
+      "n": 4,
+      "id_item": "L02",
+      "t_ms": 61250,
+      "ejecucion": {
+        "correcto": true,
+        "tiempo_ms": 4200,
+        "detalle": "rumbo 095 alcanzado; subió a 9000 ft"
+      }
+    },
+    {
+      "id_item": "L05",
+      "t_ms": 140300,
+      "ejecucion": {
+        "correcto": false,
+        "tiempo_ms": null,
+        "detalle": "cruzó la pista 02 sin autorización"
+      }
+    }
+  ]
+}
