@@ -7,9 +7,12 @@
   var B = window.MAYDAY_BANCO, P = window.Puntaje, R = window.Radio, T = window.Transcribir;
   var Q = new URLSearchParams(location.search), AUTO = Q.get("auto") === "1";
   var K_PERFIL = "PALAS_CONTRATO_perfil", K_PROG = "PALAS_CONTRATO_progreso", K_DATOS = "PALAS_DATOS__practica_mayday", K_PREFS = "MAYDAY_APP_prefs";
-  var TIPOS = ["escucha", "readback", "responder", "declarar", "vocab"];
-  var NOMBRE_TIPO = { escucha: "Escucha números", readback: "Readback", responder: "Responder a ATC", declarar: "Declarar emergencia", vocab: "Vocabulario" };
-  var HAB_DE = { escucha: "numeros", readback: "readback", responder: "plain_english", declarar: "emergencia", vocab: "plain_english" };
+  var TIPOS = ["escucha", "readback", "responder", "declarar", "vocab", "pares", "pronunciar", "sombra", "falsos"];
+  var NOMBRE_TIPO = { escucha: "Escucha números", readback: "Readback", responder: "Responder a ATC", declarar: "Declarar emergencia", vocab: "Vocabulario", pares: "Pares mínimos", pronunciar: "Pronunciar", sombra: "Shadowing", falsos: "Falsos amigos" };
+  var DESC_TIPO = { escucha: "Oye la transmisión y elige el dato", readback: "Colaciona de memoria", responder: "Contesta con los datos de la tarjeta", declarar: "Declara sin suavizar el mensaje", vocab: "Frases de radio y su significado", pares: "Distingue sonidos parecidos con varias voces", pronunciar: "Di la palabra para que se entienda", sombra: "Repite pegado al audio", falsos: "Palabras que parecen español y no lo son" };
+  var CONTRASTE_L1 = { num_teen_ty: "números -teen/-ty", th: "sonido th", vb: "v y b", vocal: "vocal larga y corta", final: "consonantes finales", ritmo: "acento de la palabra" };
+  var FS = window.Repaso;
+  var HAB_DE = { escucha: "numeros", readback: "readback", responder: "plain_english", declarar: "emergencia", vocab: "plain_english", pares: "percepcion", pronunciar: "pronunciacion", sombra: "pronunciacion", falsos: "vocabulario" };
   var NOMBRE_EST = { ruido: "ruido de cabina y estática", alarma: "alarmas", saturacion: "frecuencia saturada", velocidad: "habla rápida", acento: "acentos", doble_tarea: "tarea doble", presion: "presión de tiempo" };
   var ETQ_CRIT = { heading: "rumbo", altitude: "altitud", fl: "nivel de vuelo", flight_level: "nivel de vuelo", squawk: "código transpondedor", frequency: "frecuencia", qnh: "QNH", runway: "pista", speed: "velocidad", taxiway: "calle de rodaje" };
   var POR_DIA = 10;
@@ -49,7 +52,7 @@
     TIPOS.forEach(function (t) { if (!prefs.niveles[t]) prefs.niveles[t] = 2; });
     guardar();
   }
-  function validarPerfil(p) { return p && p.contrato === "palas.perfil.v1" ? null : "Ese archivo no es un perfil de PALAS (contrato palas.perfil.v1)."; }
+  function validarPerfil(p) { return p && p.contrato === "palas.perfil.v1" ? null : "Ese archivo no es un resultado de tu evaluación (contrato palas.perfil.v1)."; }
   function estimulosDebiles() {
     if (!perfil || !perfil.estimulos) return [];
     return perfil.estimulos.filter(function (e) { return e.delta_vs_base != null && e.delta_vs_base <= -5; }).sort(function (a, b) { return a.delta_vs_base - b.delta_vs_base; }).map(function (e) { return e.tipo; });
@@ -73,9 +76,17 @@
     if (tipo === "readback") return B.readback;
     if (tipo === "responder") return B.atc;
     if (tipo === "declarar") return B.declarar;
+    if (tipo === "sombra") return window.MAYDAY_PRON ? window.MAYDAY_PRON.sombra : [];
+    if (tipo === "pares" || tipo === "pronunciar") return window.MAYDAY_PRON ? window.MAYDAY_PRON.pares : [];
+    if (tipo === "falsos") return window.MAYDAY_PRON && window.MAYDAY_PRON.falsos ? window.MAYDAY_PRON.falsos : [];
     return B.vocab;
   }
   function elegirItem(tipo, cat, usados) {
+    var hab = HAB_DE[tipo];
+    if (FS && FS.disponible) {
+      var pend = FS.pendientes(hab).filter(function (x) { return !usados[tipo + x.item.replace(/-[ab]$/, "")]; });
+      for (var q = 0; q < pend.length; q++) { var fid = pend[q].item.replace(/-[ab]$/, ""); var f = bancoDe(tipo).filter(function (it) { return it.id === fid; })[0]; if (f) { usados[tipo + f.id] = 1; return { it: f, repaso: true }; } }
+    }
     var ahora = Date.now(), hist = {};
     datos.intentos.forEach(function (a) { if (a.tipo === tipo) hist[a.item] = a; });
     var mejor = null, mejorS = -1e9;
@@ -88,19 +99,31 @@
       if (s > mejorS) { mejorS = s; mejor = it; }
     });
     usados[tipo + mejor.id] = 1;
-    return mejor;
+    return { it: mejor, repaso: false };
   }
+  /* Plan del día (POR_DIA ejercicios):
+     1. El resultado de la evaluación manda: sus ejercicios recomendados (por área de oportunidad) llenan la mayor parte.
+     2. Pronunciación y percepción para hispanohablantes: pares mínimos (escuchar y decir) y shadowing.
+     3. Cada espacio toma primero un reactivo vencido según FSRS de esa habilidad; si no hay, uno nuevo o flojo.
+     4. Se intercalan los tipos (Brunmair & Richter 2019: intercalar ayuda a distinguir cosas parecidas). */
   function armarPlan() {
     var rec = perfil && perfil.recomendacion_mayday ? perfil.recomendacion_mayday.ejercicios.filter(function (e) { return TIPOS.indexOf(e.tipo) >= 0; }) : [];
-    var base = rec.length ? rec : TIPOS.map(function (t) { return { tipo: t }; });
-    var debiles = estimulosDebiles(), plan = [], usados = {}, k = 0;
-    while (plan.length < POR_DIA - 3 && k < 50) { var e = base[k % base.length]; plan.push({ tipo: e.tipo, categoria: e.categoria || null, estimulo: e.estimulo || debiles[k % (debiles.length || 1)] || null, motivo: e.habilidad || null }); k++; }
-    TIPOS.forEach(function (t) { if (plan.length < POR_DIA && !plan.some(function (p) { return p.tipo === t; })) plan.push({ tipo: t, categoria: null, estimulo: debiles[plan.length % (debiles.length || 1)] || null }); });
-    while (plan.length < POR_DIA) { var e2 = base[plan.length % base.length]; plan.push({ tipo: e2.tipo, categoria: e2.categoria || null, estimulo: debiles[0] || null }); }
-    plan.forEach(function (p) { p.item = elegirItem(p.tipo, p.categoria, usados); p.nivel = prefs.niveles[p.tipo] || 2; p.cond = condiciones(p.tipo, p.nivel, p.estimulo); });
-    // intercalar para que no salgan tres iguales seguidos
-    plan.sort(function (a, b) { return TIPOS.indexOf(a.tipo) - TIPOS.indexOf(b.tipo); });
-    var out = [], grupos = {}; plan.forEach(function (p) { (grupos[p.tipo] = grupos[p.tipo] || []).push(p); });
+    var base = rec.length ? rec : TIPOS.slice(0, 5).map(function (t) { return { tipo: t }; });
+    var debiles = estimulosDebiles(), slots = [], k = 0;
+    var nRadio = POR_DIA - (window.MAYDAY_PRON && window.MAYDAY_PRON.falsos ? 4 : 3);
+    while (slots.length < nRadio && k < 60) { var e = base[k % base.length]; slots.push({ tipo: e.tipo, categoria: e.categoria || null, estimulo: e.estimulo || debiles[k % (debiles.length || 1)] || null }); k++; }
+    if (window.MAYDAY_PRON) { slots.push({ tipo: "pares" }, { tipo: "pronunciar" }, { tipo: "sombra" }); if (window.MAYDAY_PRON.falsos) slots.push({ tipo: "falsos" }); }
+    var usados = {}, plan = [];
+    slots.forEach(function (sl) {
+      if (!prefs.niveles[sl.tipo]) prefs.niveles[sl.tipo] = 2;
+      var el = elegirItem(sl.tipo, sl.categoria, usados);
+      if (!el || !el.it) return;
+      var p = { tipo: sl.tipo, categoria: sl.categoria || null, estimulo: sl.estimulo || null, item: el.it, repaso: el.repaso, nivel: prefs.niveles[sl.tipo] || 2 };
+      p.cond = condiciones(p.tipo, p.nivel, p.estimulo);
+      plan.push(p);
+    });
+    var grupos = {}; plan.forEach(function (p) { (grupos[p.tipo] = grupos[p.tipo] || []).push(p); });
+    var out = [];
     while (out.length < plan.length) TIPOS.forEach(function (t) { if (grupos[t] && grupos[t].length) out.push(grupos[t].shift()); });
     return out;
   }
@@ -118,6 +141,7 @@
       if (est === "presion" || est === "doble_tarea") c.presion = true;
     }
     if (tipo === "vocab") { c.rapido = false; c.cortes = false; c.saturacion = false; c.acento = false; }
+    if (tipo === "pares" || tipo === "pronunciar" || tipo === "sombra" || tipo === "falsos") { c = { estatica: 0, acento: false, rapido: false, cortes: false, cabina: 0, alarma: false, saturacion: false, presion: false, narrow: false }; }
     if (tipo === "declarar") { c.rapido = false; c.cortes = false; c.saturacion = false; c.acento = false; c.estatica = 0; }
     return c;
   }
@@ -125,7 +149,7 @@
     var a = []; if (c.cabina || c.estatica >= 0.12 || c.cortes) a.push("ruido"); if (c.alarma) a.push("alarma"); if (c.saturacion) a.push("saturacion");
     if (c.rapido) a.push("velocidad"); if (c.acento) a.push("acento"); if (c.presion) a.push("presion"); return a;
   }
-  function textoCond(c) { var a = aplicados(c).map(function (x) { return NOMBRE_EST[x]; }); return a.length ? "Con " + a.join(", ") + "." : "Radio clara."; }
+  function textoCond(c) { var a = aplicados(c).map(function (x) { return NOMBRE_EST[x]; }); return a.length ? "Con " + a.join(", ") + "." : "Audio limpio, sin ruido."; }
 
   // ------------------------------------------------------------ inicio
   function racha() {
@@ -135,30 +159,47 @@
     return n;
   }
   var plan = null;
+  function puntos(n) { var o = ""; for (var i = 1; i <= 5; i++) o += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return '<div class="puntos" aria-label="Nivel ' + n + ' de 5">' + o + "</div>"; }
   function pintarInicio() {
-    var r = racha(); $("#h-racha").textContent = r ? r + (r === 1 ? " día seguido" : " días seguidos") : "";
+    var r = racha();
+    $("#h-racha").innerHTML = r ? '<span class="ico ico-flame" aria-hidden="true"></span>' + r + (r === 1 ? " día" : " días") : "";
     if (perfil) {
-      var areas = (perfil.areas_de_oportunidad || []).slice(0, 3).map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("");
+      var areas = (perfil.areas_de_oportunidad || []).slice(0, 3);
       var deb = estimulosDebiles();
-      $("#h-perfil").innerHTML = "<b>Tu perfil de PALAS</b> · " + esc(new Date(perfil.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" })) + (perfil.demo ? " · demostración" : "") +
-        (areas ? '<p class="nota">Áreas de oportunidad:</p><ul class="nota">' + areas + "</ul>" : "") +
-        (deb.length ? '<p class="nota">Lo que más te baja el desempeño: ' + esc(deb.slice(0, 2).map(function (x) { return NOMBRE_EST[x]; }).join(" y ")) + ". La práctica lo mete poco a poco.</p>" : "");
-    } else $("#h-perfil").innerHTML = "<b>Sin perfil todavía</b><p class=\"nota\">Haz una sesión en el laboratorio PALAS para que la práctica apunte a tus áreas de oportunidad. Mientras tanto practicas una mezcla general.</p>";
+      $("#h-perfil").innerHTML = '<div class="etq">Tus áreas de oportunidad · ' + esc(new Date(perfil.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })) + (perfil.demo ? " · ejemplo" : "") + "</div>" +
+        "<h1>Esto es lo que toca entrenar</h1>" +
+        (areas.length ? '<ol class="areas">' + areas.map(function (a, k) { return '<li><span class="n">' + (k + 1) + '</span><span>' + esc(a.texto) + "</span></li>"; }).join("") + "</ol>" : "") +
+        (deb.length ? '<p class="pie-hero">Lo que más te baja: ' + esc(deb.slice(0, 2).map(function (x) { return NOMBRE_EST[x]; }).join(" y ")) + ". Entra poco a poco en la práctica.</p>" : "");
+    } else $("#h-perfil").innerHTML = '<div class="etq">Sin resultados todavía</div><h1>Practica una mezcla general</h1><p class="pie-hero">Cuando tengas los resultados de tu sesión de evaluación, entra con tu cuenta y la práctica se enfocará en tus áreas de oportunidad.</p>';
     plan = armarPlan();
-    $("#h-plan").innerHTML = plan.map(function (p) { return "<li><div>" + esc(NOMBRE_TIPO[p.tipo]) + " · nivel " + p.nivel + "<small>" + esc(textoCond(p.cond)) + "</small></div></li>"; }).join("");
-    $("#h-min").textContent = Math.round(plan.length * 1);
-    $("#h-niveles").innerHTML = TIPOS.map(function (t) {
-      var ult = datos.intentos.filter(function (a) { return a.tipo === t; }).slice(-5).map(function (a) { return a.puntaje; });
-      return barra(NOMBRE_TIPO[t], prefs.niveles[t], 5, ult.length ? "Promedio reciente: " + prom(ult) + " de 100" : "Sin intentos");
+    var nRep = plan.filter(function (p) { return p.repaso; }).length;
+    $("#h-meta").textContent = plan.length + " ejercicios" + (nRep ? " · " + nRep + " de repaso" : "");
+    $("#h-plan").innerHTML = plan.map(function (p) {
+      var sub = (p.tipo === "pares" || p.tipo === "pronunciar") ? (CONTRASTE_L1[p.item.contraste] || "") : textoCond(p.cond).replace(/\.$/, "");
+      if (p.tipo === "sombra") sub = "repite pegado al audio";
+      if (p.tipo === "falsos") sub = "«" + p.item.palabra + "»";
+      return '<li><div><span class="t">' + esc(NOMBRE_TIPO[p.tipo]) + '</span><small>' + esc(sub) + " · nivel " + p.nivel + "</small></div>" + (p.repaso ? '<span class="tag rep">repaso</span>' : "") + "</li>";
     }).join("");
+    $("#h-min").textContent = Math.round(plan.length * 1);
+    $("#h-niveles").innerHTML = TIPOS.filter(function (t) { return bancoDe(t).length; }).map(function (t) {
+      var ult = datos.intentos.filter(function (a) { return a.tipo === t; }).slice(-5).map(function (a) { return a.puntaje; });
+      var n = prefs.niveles[t] || 2;
+      return '<div class="hab"><span class="nombre">' + esc(NOMBRE_TIPO[t]) + '</span><span class="val">Nivel ' + n + "/5</span>" + puntos(n) + "<small>" + (ult.length ? "Promedio reciente: " + prom(ult) + " de 100" : esc(DESC_TIPO[t])) + "</small></div>";
+    }).join("");
+    if (FS && FS.disponible) { var rs = FS.resumen(); $("#h-repaso").innerHTML = "<div><b>" + rs.pendientes + "</b>para repasar hoy</div><div><b>" + rs.proximas_24h + "</b>para mañana</div><div><b>" + rs.tarjetas + "</b>reactivos vistos</div>"; }
+    else $("#h-repaso").textContent = "El repaso programado no cargó.";
     $("#h-trans").value = prefs.transcripcion || "auto";
     mostrar("hoy");
   }
 
   // ------------------------------------------------------------ ejercicio
-  var S = null;
+  var S = null, S_inicio_id = null;
+  function vozHVPT() { var vs = ["us1", "us2", "in", "gb"]; return vs[Math.floor(Math.random() * vs.length)]; }
   function urlAudio(p) {
     var it = p.item;
+    if (p.tipo === "pares" || p.tipo === "pronunciar") { var lado = S && S.cur && S.cur.lado ? S.cur.lado : "a"; var m = it.audio[lado] || {}; var v = (S && S.cur && S.cur.voz) || "us1"; return m[v] || m.us1 || m[Object.keys(m)[0]]; }
+    if (p.tipo === "falsos") { var v3 = (S && S.cur && S.cur.voz) || "us1"; return it.audio[v3] || it.audio.us1; }
+    if (p.tipo === "sombra") { var v2 = (S && S.cur && S.cur.voz) || "us1"; return it.audio[v2] || it.audio.us1; }
     if (p.tipo === "vocab") return it.audio;
     if (!it.audio) return null;
     var u = p.cond.acento && it.audio.acc ? it.audio.acc : it.audio.us;
@@ -178,6 +219,8 @@
   function mezclar(a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); }
 
   async function empezar() {
+    if (window.PalasCuentaUI && !AUTO) await PalasCuentaUI.pedirConsentimiento("mayday-app");
+    S_inicio_id = "m-" + Date.now().toString(36);
     R.init();
     prefs.transcripcion = AUTO ? "escribir" : $("#h-trans").value; guardar();
     if (prefs.transcripcion === "auto") T.elegirAuto(); else if (prefs.transcripcion === "whisper-atc") { T.modo = "whisper"; T.modeloWhisper = "jlvdoorn/whisper-tiny.en-atco2-asr"; } else T.modo = prefs.transcripcion;
@@ -196,8 +239,39 @@
     $("#e-texto").value = ""; $("#e-vivo").textContent = "";
     var it = p.item, voz = false;
     $("#e-play").hidden = p.tipo === "declarar";
-    $("#e-play").disabled = false;
-    if (p.tipo === "escucha") {
+    $("#e-play").disabled = false; $("#e-play").querySelector("span:last-child").textContent = "Escuchar";
+    $("#e-fb").className = "fb";
+    $("#e-opciones").classList.remove("pares");
+    if (p.tipo === "pares" || p.tipo === "pronunciar" || p.tipo === "sombra" || p.tipo === "falsos") { S.cur.voz = vozHVPT(); }
+    if (p.tipo === "falsos") {
+      $("#e-titulo").textContent = "¿Qué quiere decir «" + it.palabra + "»?";
+      $("#e-instr").textContent = "Escucha la frase y elige el significado en este contexto.";
+      var otras = mezclar(bancoDe("falsos").filter(function (f) { return f.id !== it.id; })).slice(0, 1).map(function (f) { return f.ok; });
+      S.cur.opciones = mezclar([it.ok, it.trampa].concat(otras)); S.cur.ok = it.ok;
+    }
+    if (p.tipo === "falsos") { /* ya preparado arriba */ }
+    else if (p.tipo === "pares") {
+      var tieneB = it.audio.b && Object.keys(it.audio.b).length;
+      S.cur.lado = tieneB && Math.random() < 0.5 ? "b" : "a";
+      S.cur.ok = it[S.cur.lado];
+      $("#e-titulo").textContent = "¿Qué palabra oíste?";
+      $("#e-instr").textContent = "Escucha y elige. Cada vez cambia la voz.";
+      S.cur.opciones = mezclar([it.a, it.b]);
+      $("#e-opciones").classList.add("pares");
+    } else if (p.tipo === "pronunciar") {
+      var tieneB2 = it.audio.b && Object.keys(it.audio.b).length;
+      S.cur.lado = tieneB2 && Math.random() < 0.5 ? "b" : "a";
+      S.cur.objetivo = it[S.cur.lado];
+      $("#e-titulo").textContent = "Di esta palabra";
+      $("#e-instr").textContent = "Dila claro, como en el radio. Luego puedes escuchar cómo suena.";
+      $("#e-tarjeta").hidden = false; $("#e-tarjeta").textContent = S.cur.objetivo;
+      $("#e-play").querySelector("span:last-child").textContent = "Escuchar modelo";
+      voz = true;
+    } else if (p.tipo === "sombra") {
+      $("#e-titulo").textContent = "Shadowing";
+      $("#e-instr").textContent = "Escucha y repite casi al mismo tiempo, copiando ritmo y acento.";
+      voz = true;
+    } else if (p.tipo === "escucha") {
       var cr = it.crit.filter(function (c) { return c.tipo !== "callsign" && /\d/.test(c.valor); });
       var c = cr[Math.floor(Math.random() * cr.length)]; S.cur.crit = c;
       var etq = ETQ_CRIT[c.tipo] || "dato";
@@ -229,7 +303,7 @@
       if (p.cond.alarma) R.alarma("warning", 4);
     }
     if (S.cur.opciones) {
-      $("#e-opciones").innerHTML = S.cur.opciones.map(function (o, i) { return '<button data-i="' + i + '">' + esc(o) + "</button>"; }).join("");
+      $("#e-opciones").innerHTML = S.cur.opciones.map(function (o, i) { return '<button type="button" data-i="' + i + '">' + esc(o) + "</button>"; }).join("");
       $("#e-opciones").hidden = false;
     }
     $("#e-voz").hidden = !voz;
@@ -246,7 +320,7 @@
 
   async function escuchar() {
     var p = S.cur.p, c = p.cond, url = urlAudio(p); if (!url) return;
-    R.init(); $("#e-play").disabled = true; $("#e-play").classList.add("sonando"); $("#e-play span").textContent = "Escuchando";
+    R.init(); $("#e-play").disabled = true; $("#e-play").classList.add("sonando"); $("#e-play").querySelector("span:last-child").textContent = "Escuchando";
     S.cur.oido++;
     try {
       R.setCabina(c.cabina || 0);
@@ -255,7 +329,7 @@
       var r = await R.transmit(url, { rate: c.rapido ? 1.04 : 1, estatica: c.estatica, cortes: c.cortes ? [{ at: 0.5, dur: 0.22 }] : null, narrow: c.narrow, heterodino: c.cortes && Math.random() < 0.5 });
       S.cur.t1 = r.t1;
     } catch (e) { $("#e-cond").textContent = "No pude reproducir el audio: " + e.message; }
-    $("#e-play").disabled = false; $("#e-play").classList.remove("sonando"); $("#e-play span").textContent = S.cur.oido ? "Say again (escuchar otra vez)" : "Escuchar";
+    $("#e-play").disabled = false; $("#e-play").classList.remove("sonando"); $("#e-play").querySelector("span:last-child").textContent = (S.cur.p.tipo === "pronunciar") ? "Escuchar modelo" : (S.cur.oido ? "Escuchar otra vez" : "Escuchar");
     if (p.cond.presion && (p.tipo === "readback" || p.tipo === "responder") && S.cur.oido === 1) iniciarCuenta(15);
   }
 
@@ -273,6 +347,7 @@
     catch (e) { g = { error: String(e) }; }
     grabando = false; $("#e-mic").classList.remove("grabando"); $("#e-mic span").textContent = "Toca para hablar otra vez"; $("#e-nivel-mic").style.width = "0";
     S.cur.voz = g;
+    if (g.blob) { S.audios = S.audios || {}; S.audios[S.k + 1] = g.blob; }
     if (wsOn) { var tx = await T.detenerWS(); $("#e-texto").value = tx.texto; S.cur.confianza = tx.confianza; }
     else if (T.modo === "whisper" && g.blob) {
       $("#e-vivo").textContent = "Procesando…";
@@ -284,6 +359,8 @@
 
   function autoResponder() {
     var p = S.cur.p, it = p.item, bueno = Math.random() < 0.55 + 0.08 * (5 - p.nivel);
+    if (p.tipo === "pronunciar") { $("#e-texto").value = bueno ? S.cur.objetivo : it[S.cur.lado === "a" ? "b" : "a"]; revisar(); return; }
+    if (p.tipo === "sombra") { $("#e-texto").value = bueno ? it.texto : it.texto.split(" ").slice(1).join(" "); revisar(); return; }
     if (S.cur.opciones) { var b = [].slice.call(document.querySelectorAll("#e-opciones button")).filter(function (x) { return (x.textContent === S.cur.ok) === bueno; })[0]; if (b) b.click(); return; }
     var t = p.tipo === "vocab" ? it.en : (it.rb_expected || it.rb);
     if (!bueno) t = t.replace(/\b(\d)(\d)(\d)\b/, function (m, a, b2, c) { return a + ((+b2 + 1) % 10) + c; }).split(", ").slice(0, -1).join(", ");
@@ -306,11 +383,23 @@
       var ok = opcion === S.cur.ok; puntaje = ok ? 100 : 0; M = { comprension: puntaje };
       [].slice.call(document.querySelectorAll("#e-opciones button")).forEach(function (b) { b.disabled = true; if (b.textContent === S.cur.ok) b.classList.add("ok"); else if (b.textContent === opcion) b.classList.add("no"); });
       html = ok ? "<div class=\"p si\">Correcto</div>" : "<div class=\"p falta\">No era</div><div>Era <b>" + esc(S.cur.ok) + "</b>.</div>";
-      html += '<div class="ref">' + esc(p.tipo === "vocab" ? it.en + " = " + it.es : it.atc_texto) + "</div>";
+      if (p.tipo === "falsos") html += '<div class="ref"><b>' + esc(it.frase) + "</b><br>" + esc(it.nota) + "</div>";
+      else if (p.tipo === "pares") html += '<div class="ref">Contraste: ' + esc(CONTRASTE_L1[it.contraste] || it.contraste) + '. <button type="button" class="enlace" id="e-oir-par">Oír las dos palabras</button></div>';
+      else html += '<div class="ref">' + esc(p.tipo === "vocab" ? it.en + " = " + it.es : it.atc_texto) + "</div>";
     } else {
       var texto = $("#e-texto").value.trim(), g = S.cur.voz || {};
       var r = { texto: texto, say_again: Math.max(0, S.cur.oido - 1), latencia_ms: g.inicio_ms != null && S.cur.t1 != null ? g.inicio_ms - S.cur.t1 : null, pausas: g.pausas || null, voz_ms: g.voz_ms, inicio_ms: g.inicio_ms, fin_ms: g.fin_ms, confianza: S.cur.confianza };
-      if (p.tipo === "vocab") {
+      if (p.tipo === "pronunciar") {
+        var oido = P.normalize(texto).join(" "), obj = P.normalize(S.cur.objetivo).join(" "), otro = P.normalize(it[S.cur.lado === "a" ? "b" : "a"]).join(" ");
+        var bien = (" " + oido + " ").indexOf(" " + obj + " ") >= 0 && (" " + oido + " ").indexOf(" " + otro + " ") < 0;
+        puntaje = bien ? 100 : ((" " + oido + " ").indexOf(" " + otro + " ") >= 0 ? 0 : Math.round(P.contentRecall(S.cur.objetivo, P.normalize(texto)) * 0.5));
+        M = { inteligibilidad: puntaje };
+        html = bien ? "<div class=\"p si\">Se entendió <b>" + esc(S.cur.objetivo) + "</b></div>" : "<div class=\"p falta\">No se entendió como <b>" + esc(S.cur.objetivo) + "</b></div>";
+        html += '<div class="ref">Lo que entendí: ' + esc(oido || "(nada)") + (it.pista ? "<br>" + esc(it.pista) : "") + '<br><button type="button" class="enlace" id="e-oir-par">Oír el modelo y su par</button></div>';
+      } else if (p.tipo === "sombra") {
+        var hs = P.normalize(texto); puntaje = Math.round(P.contentRecall(it.texto, hs)); M = { inteligibilidad: puntaje };
+        html = '<div class="p">' + puntaje + ' <small>de 100</small></div><div class="ref">La frase: <b>' + esc(it.texto) + "</b>" + (texto ? "<br>Lo que entendí: " + esc(hs.join(" ")) : "") + '<br><button type="button" class="enlace" id="e-oir-par">Escuchar otra vez y repetir</button></div>';
+      } else if (p.tipo === "vocab") {
         var heard = P.normalize(texto); puntaje = P.contentRecall(it.en, heard); M = { inteligibilidad: puntaje };
         html = '<div class="p">' + puntaje + "</div><div class=\"ref\">La frase: <b>" + esc(it.en) + "</b></div>";
       } else {
@@ -335,6 +424,12 @@
     datos.intentos.push(a); if (datos.intentos.length > 2000) datos.intentos.splice(0, datos.intentos.length - 2000);
     if (datos.dias.indexOf(a.dia) < 0) datos.dias.push(a.dia);
     S.resultados.push(a);
+    if (FS && FS.disponible) {
+      var itemFs = it.id + (p.tipo === "pares" || p.tipo === "pronunciar" ? "-" + S.cur.lado : "");
+      var card = FS.registrar(HAB_DE[p.tipo], itemFs, puntaje);
+      if (card) html += '<div class="repaso-prox"><span class="ico ico-repeat" aria-hidden="true"></span>' + esc(FS.textoProxima(card.proxima)) + (p.repaso ? " (era repaso)" : "") + "</div>";
+    }
+    $("#e-fb").className = "fb " + (puntaje >= 70 ? "bien" : "mal");
     var cambio = adaptar(p.tipo);
     if (cambio) html += '<div class="ref"><b>' + (cambio > 0 ? "Subes" : "Bajas") + " a nivel " + prefs.niveles[p.tipo] + "</b> en " + esc(NOMBRE_TIPO[p.tipo]) + ".</div>";
     guardar();
@@ -386,20 +481,22 @@
   function exportar(msgSel) {
     var p = datos.ultimo_progreso || construirProgreso([]);
     descargar(p, "palas_progreso_mayday_" + hoyISO() + ".json");
-    $(msgSel).textContent = "Archivo listo. Ábrelo en el laboratorio PALAS con «Importar avance de MAYDAY».";
+    $(msgSel).textContent = "Archivo de avance listo.";
   }
 
   function terminar() {
     pararCuenta(); R.setCabina(0);
     var bs = banderas(), prog = construirProgreso(bs);
     datos.ultimo_progreso = prog; guardar();
+    if (window.PalasCuenta && S && S.audios) PalasCuenta.guardarGrabaciones(S_inicio_id || ("m-" + Date.now().toString(36)), S.audios, "mayday-app").catch(function () { });
+    if (window.PalasCuenta) PalasCuenta.subirProgreso(prog).catch(function () { });
     localStorage.setItem(K_PROG, JSON.stringify(prog));
     var m = prom(S.resultados.map(function (a) { return a.puntaje; }));
     $("#f-resumen").innerHTML = "<b>" + S.resultados.length + " ejercicios</b> · promedio " + m + " de 100<p class=\"nota\">" + (racha() > 1 ? racha() + " días seguidos practicando." : "Primer día de la racha.") + "</p>";
     $("#f-detalle").innerHTML = TIPOS.map(function (t) { var a = S.resultados.filter(function (x) { return x.tipo === t; }); if (!a.length) return ""; return barra(NOMBRE_TIPO[t], prom(a.map(function (x) { return x.puntaje; })), 100, a.length + (a.length === 1 ? " ejercicio" : " ejercicios") + " · ahora en nivel " + prefs.niveles[t]); }).join("");
-    if (bs.length) { $("#f-banderas").hidden = false; $("#f-banderas").innerHTML = "<b>Avisos para el laboratorio PALAS</b><ul class=\"nota\">" + bs.map(function (b) { return "<li>" + (b.tipo === "subir_reto" ? "Listo para más " + esc(NOMBRE_EST[b.estimulo]) + " en el laboratorio. " : "Sigue costando: " + esc(NOMBRE_EST[b.estimulo]) + ". ") + esc(b.motivo) + "</li>"; }).join("") + "</ul>"; }
+    if (bs.length) { $("#f-banderas").hidden = false; $("#f-banderas").innerHTML = "<b>Para tu próxima evaluación</b><ul class=\"nota\">" + bs.map(function (b) { return "<li>" + (b.tipo === "subir_reto" ? "Ya puedes con más " + esc(NOMBRE_EST[b.estimulo]) + ". " : "Sigue costando: " + esc(NOMBRE_EST[b.estimulo]) + ". ") + esc(b.motivo) + "</li>"; }).join("") + "</ul>"; }
     else $("#f-banderas").hidden = true;
-    $("#f-msg").textContent = "Tu avance quedó guardado en este teléfono para PALAS.";
+    $("#f-msg").textContent = "Tu avance quedó guardado en este teléfono.";
     mostrar("fin");
   }
 
@@ -409,13 +506,20 @@
   $("#e-mic").addEventListener("click", microfono);
   $("#e-enviar").addEventListener("click", function () { if ($("#e-texto").value.trim()) revisar(); else $("#e-vivo").textContent = "Habla o escribe tu respuesta primero."; });
   $("#e-opciones").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && !b.disabled) revisar(b.textContent); });
+  $("#e-fb").addEventListener("click", function (e) {
+    if (!e.target.closest("#e-oir-par")) return;
+    var p = S.cur.p, it = p.item, R2 = window.Radio;
+    R2.init();
+    var seq = p.tipo === "sombra" ? [it.audio[S.cur.voz] || it.audio.us1] : [it.audio.a[S.cur.voz] || it.audio.a.us1, it.audio.b && (it.audio.b[S.cur.voz] || it.audio.b.us1)].filter(Boolean);
+    (function sig(i) { if (i >= seq.length) return; R2.transmit(seq[i], {}).then(function () { setTimeout(function () { sig(i + 1); }, 450); }); })(0);
+  });
   $("#e-sig").addEventListener("click", function () { S.k++; if (S.k < S.plan.length) paso(); else terminar(); });
   $("#e-salir").addEventListener("click", function () { pararCuenta(); R.setCabina && R.ctx() && R.setCabina(0); if (S && S.resultados.length) terminar(); else pintarInicio(); });
   $("#f-inicio").addEventListener("click", pintarInicio);
   $("#f-exportar").addEventListener("click", function () { exportar("#f-msg"); });
   $("#h-exportar").addEventListener("click", function () { exportar("#h-msg"); });
   $("#h-trans").addEventListener("change", function () { prefs.transcripcion = this.value; guardar(); });
-  $("#h-perfil-local").addEventListener("click", function () { var p = leerJSON(K_PERFIL); if (!p) { $("#h-msg").textContent = "No hay perfil de PALAS en este teléfono. Haz una sesión en el laboratorio o importa el archivo."; return; } aplicarPerfil(p); pintarInicio(); $("#h-msg").textContent = "Perfil leído."; });
+  $("#h-perfil-local").addEventListener("click", function () { var p = leerJSON(K_PERFIL); if (!p) { $("#h-msg").textContent = "Todavía no hay resultados de tu evaluación en este teléfono. Impórtalos con el archivo."; return; } aplicarPerfil(p); pintarInicio(); $("#h-msg").textContent = "Perfil leído."; });
   $("#h-perfil-arch").addEventListener("change", function (e) {
     var f = e.target.files[0]; if (!f) return;
     f.text().then(function (t) { var p = JSON.parse(t), err = validarPerfil(p); if (err) { $("#h-msg").textContent = err; return; } localStorage.setItem(K_PERFIL, t); aplicarPerfil(p); pintarInicio(); $("#h-msg").textContent = "Perfil importado."; })
@@ -424,6 +528,25 @@
 
   aplicarPerfil(perfil && !validarPerfil(perfil) ? perfil : null);
   pintarInicio();
+  if (window.PalasCuenta) {
+    PalasCuenta.iniciar().then(function () {
+      if (window.PalasCuentaUI) PalasCuentaUI.montar("mayday-app");
+      var b = $("#h-perfil-cuenta");
+      if (b) b.onclick = async function () {
+        var m = $("#h-msg");
+        if (PalasCuenta.modo() !== "supabase") { m.textContent = "Sin conexión con tu cuenta. Importa el archivo de tus resultados."; return; }
+        if (!PalasCuenta.usuario()) { m.textContent = "Entra con tu cuenta primero."; return; }
+        var chk = $("#h-cons-mayday");
+        if (chk && chk.checked) await PalasCuenta.registrarConsentimiento("compartir_perfil_mayday", true, "mayday-app");
+        var r = await PalasCuenta.maydayLeerPerfil();
+        if (!r || r.error === "sin_consentimiento") { m.textContent = "Para traer tu perfil, marca la autorización de arriba."; return; }
+        if (r.error === "sin_perfil") { m.textContent = "Tu cuenta todavía no tiene resultados de evaluación."; return; }
+        if (r.error) { m.textContent = "No pude leer el perfil: " + r.error; return; }
+        r.contrato = r.contrato || "palas.perfil.v1";
+        localStorage.setItem(K_PERFIL, JSON.stringify(r)); aplicarPerfil(r); pintarInicio(); $("#h-msg").textContent = "Tus áreas de oportunidad ya están cargadas.";
+      };
+    });
+  }
   window.MAYDAY_APP = { datos: datos, prefs: prefs, plan: function () { return plan; }, empezar: empezar, construirProgreso: construirProgreso };
   if (AUTO && Q.get("go") === "1") setTimeout(empezar, 300);
 })();

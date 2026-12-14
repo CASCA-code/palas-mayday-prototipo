@@ -46,7 +46,7 @@ Lectura: con TTS limpio no hay ganador claro. El afinado escribe los números en
 | chylek/atc-sim (biblioteca/aviacion) | MIT | **Idea.** Cómo degradar la radio (cortes, estática, voces distintas). Nuestra cadena de Web Audio es propia. |
 | ronaldvdmeer/ATC-Trainer | MIT | **Idea.** Flujo de práctica de radio. |
 | Openlang (clon de Duolingo) | GPL-3.0 | **No.** La licencia obligaría a abrir todo el código de MAYDAY. |
-| open-spaced-repetition/ts-fsrs | MIT | **Pendiente.** Hoy MAYDAY repite lo fallado con una regla simple (fallado: vuelve al día siguiente; bien: espera 3 días). FSRS es el siguiente paso cuando haya historial real. |
+| open-spaced-repetition/ts-fsrs | MIT | **Usado.** Ahora la app del teléfono programa el repaso con FSRS (ver la sección de aprendizaje y aprendizaje.md). |
 
 ## Degradación de audio
 
@@ -90,3 +90,35 @@ Detalle en `sensor_eda.md` §6.
 |---|---|---|
 | Lucide (íconos) | ISC | **Usado** en las dos apps. |
 | IM Fell English SC (fuente de PALAS) | OFL | **Usado** (`palas-lab/fonts/` con su OFL). MAYDAY usa la fuente del sistema. |
+
+## Aprendizaje de idiomas, pronunciación y repaso (app del teléfono)
+
+Licencias revisadas con la API de GitHub el 2026-12-14.
+
+| Repo | Licencia | Decisión |
+|---|---|---|
+| [open-spaced-repetition/ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) | MIT | **Usado.** 6.0.1 en vendor/fsrs/, con su LICENSE. Programa el repaso por habilidad (mayday-app/js/repaso.js). |
+| [open-spaced-repetition/fsrs4anki](https://github.com/open-spaced-repetition/fsrs4anki) | MIT | **Idea.** Referencia del algoritmo FSRS y sus parámetros. |
+| [open-spaced-repetition/py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) | MIT | **Pendiente.** Para optimizar parámetros con historial real fuera del teléfono. |
+| [open-spaced-repetition/awesome-fsrs](https://github.com/open-spaced-repetition/awesome-fsrs) | CC0-1.0 | Referencia de implementaciones y artículos. |
+| [Sandaliy/Neuron](https://github.com/Sandaliy/Neuron) | MIT | **Idea.** Repaso con FSRS-6 y planes por tiempo. |
+| [designfuchen/word-atlas](https://github.com/designfuchen/word-atlas) | MIT | **Idea.** Vocabulario con audio UK/US y repaso FSRS. |
+| [JamesBelanger/pronunciation-scoring](https://github.com/JamesBelanger/pronunciation-scoring) | MIT | **Pendiente.** Alineación forzada y puntaje de pronunciación (GOP) en el navegador con ONNX. Candidato para calificar «Pronunciar» por sonido en vez de por transcripción. |
+| [furkanbingol/EnglishPronunciation-App](https://github.com/furkanbingol/EnglishPronunciation-App) | MIT | **Idea.** Flujo de escuchar la palabra y recibir puntaje en móvil. |
+| [ai-zahran/E2E-R](https://github.com/ai-zahran/E2E-R) | MIT | **No** en el teléfono: modelos grandes en servidor. |
+| [jimbozhang/speechocean762](https://github.com/jimbozhang/speechocean762) | sin licencia indicada | **No.** Corpus de pronunciación; revisar licencia antes de usarlo. |
+| [alisolphp/EchoTalk](https://github.com/alisolphp/EchoTalk) | MIT | **Idea.** Shadowing en el navegador con frases segmentadas. |
+| [emilyalv/hvpt-portal](https://github.com/emilyalv/hvpt-portal) | MIT | **Idea.** Portal de entrenamiento HVPT. |
+| [hannahsq/minimal-pairs](https://github.com/hannahsq/minimal-pairs) | sin licencia | **No.** Sin licencia no se reusa código. |
+| [guyemerson/pyphon](https://github.com/guyemerson/pyphon) | otra (NOASSERTION) | **No.** |
+| [sanidhyy/duolingo-clone](https://github.com/sanidhyy/duolingo-clone) (Lingo) | MIT | **Idea.** Estructura de lecciones y progreso. |
+| [rick2781/Duolingo-Clone](https://github.com/rick2781/Duolingo-Clone) | MIT | **Idea.** Flujo de ejercicios en Android. |
+| [Open-Apps-Studio/lingo-lessons](https://github.com/Open-Apps-Studio/lingo-lessons) | MIT | **Idea.** Cursos sin anuncios. |
+| [kantord/LibreLingo](https://github.com/kantord/LibreLingo) | AGPL-3.0 | **No.** Obligaría a abrir el código. |
+| [artcc/freelingo](https://github.com/artcc/freelingo) | AGPL-3.0 | **No.** Igual. |
+
+## Cuentas y almacenamiento
+
+| Repo | Licencia | Decisión |
+|---|---|---|
+| [supabase/supabase-js](https://github.com/supabase/supabase-js) (2.120.0) | MIT | **Usado.** vendor/supabase/, con su LICENSE. Solo con la llave publicable. |

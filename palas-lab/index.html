@@ -30,6 +30,15 @@
     <select id="i-sensor"><option value="ninguno">Ninguno</option><option value="simulado">Simulado (prueba sin sensor)</option><option value="bluetooth">Bluetooth (ESP32 + GSR)</option><option value="serial">USB serial (Arduino + GSR, solo computadora)</option><option value="csv">Lo importo en CSV al final</option></select></div>
   <div class="nota" id="i-ajustes" hidden></div>
   <div class="exp"><span class="exp-t">Nivel de cada estímulo</span><div id="i-exp"></div></div>
+  <div id="cuenta-slot"></div>
+  <details class="mas" id="i-identidad"><summary>Constancia: verificar identidad (una vez)</summary>
+    <p class="nota">Para la constancia, PALAS confirma una sola vez quién eres: número de licencia y una foto. Se guarda en el almacén privado de PALAS y solo lo ve PALAS.</p>
+    <label class="chk"><input type="checkbox" id="id-cons"> Acepto que PALAS use mi número de licencia y mi foto solo para verificar mi identidad en la constancia.</label>
+    <div class="campo"><label for="id-lic">Número de licencia</label><input id="id-lic" autocomplete="off"></div>
+    <div class="campo"><label for="id-foto">Foto (puedes tomarla con la cámara)</label><input id="id-foto" type="file" accept="image/*" capture="user"></div>
+    <button type="button" class="sec" id="id-enviar">Enviar para revisión</button>
+    <p class="msg" id="id-msg" role="status"></p>
+  </details>
   <button id="i-empezar" class="pri">Empezar sesión</button>
   <button id="i-demo" class="sec">Ver un reporte de demostración</button>
   <p class="msg" id="i-msg" role="status"></p>
@@ -97,6 +106,10 @@
 <script src="js/transcribir.js"></script>
 <script src="js/datos.js"></script>
 <script src="js/eda.js"></script>
+<script src="../compartido/palas-config.js"></script>
+<script src="../vendor/supabase/supabase.min.js"></script>
+<script src="../compartido/cuenta.js"></script>
+<script src="../compartido/cuenta-ui.js"></script>
 <script src="js/lab.js"></script>
 </body>
 </html>

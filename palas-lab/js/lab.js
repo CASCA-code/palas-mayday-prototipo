@@ -281,6 +281,14 @@
     S.perfil_id = perfil.id;
     datos.sesiones.push(S); datos.perfiles.push(perfil); D.guardar(datos);
     S.audios = audios;
+    if (window.PalasCuenta && !S.demo) {
+      var ses = S, perf = perfil;
+      PalasCuenta.guardarGrabaciones(ses.id, audios, "palas-lab", ses.items).then(function (g) {
+        ses.grabaciones = g;
+        if (g.local) $("#r-enviado").textContent = "Grabaciones guardadas en este teléfono: " + g.local + (g.nube ? " · subidas a tu cuenta PALAS: " + g.nube : "");
+      }).catch(function () { });
+      PalasCuenta.subirSesion(S, perfil).then(function (x) { if (x.ok) $("#r-enviado").textContent = ($("#r-enviado").textContent + " Sesión guardada en tu cuenta PALAS.").trim(); }).catch(function () { });
+    }
     pintarReporte(S, rep, perfil);
   }
 
@@ -479,7 +487,11 @@
         '<div class="it-body"><div class="it-cond">' + esc(conds) + " · carga " + it.carga + " · índice " + it.indice + "</div>" + det +
         '<div class="it-m">' + ["comprension", "readback", "estructura", "diccion", "inteligibilidad", "completitud", "latencia_ms", "titubeos", "velocidad_ppm", "say_again", "tarea_doble"].filter(function (k) { return m[k] != null; }).map(function (k) { return "<span>" + k.replace("_ms", " (ms)").replace("_ppm", " (ppm)").replace("_", " ") + " <b>" + m[k] + "</b></span>"; }).join("") + "</div>" + audio + "</div></details>";
     }).join("");
-    document.querySelectorAll("[data-audio]").forEach(function (b) { b.addEventListener("click", function () { var a = new Audio(URL.createObjectURL(s.audios[+b.dataset.audio])); a.play(); }); });
+    document.querySelectorAll("[data-audio]").forEach(function (b) { b.addEventListener("click", function () {
+      var n = +b.dataset.audio, blob = s.audios && s.audios[n];
+      if (blob) { new Audio(URL.createObjectURL(blob)).play(); return; }
+      if (window.PalasCuenta) PalasCuenta.grabacionLocal(s.id, n).then(function (bl) { if (bl) new Audio(URL.createObjectURL(bl)).play(); else b.textContent = "Grabación no disponible"; });
+    }); });
     $("#r-json").textContent = JSON.stringify(perfil, null, 2);
     $("#r-descargar").onclick = function () { D.descargar("palas_perfil_" + s.id + ".json", perfil); };
     $("#r-sesion").onclick = function () { var c = JSON.parse(JSON.stringify(s)); delete c.audios; D.descargar("palas_sesion_" + s.id + ".json", c); };
@@ -548,6 +560,7 @@
   function msg(t) { $("#i-msg").textContent = t; }
 
   $("#i-empezar").addEventListener("click", async function () {
+    if (window.PalasCuentaUI) await PalasCuentaUI.pedirConsentimiento("palas-lab");
     var cfg = leerConfig();
     R.init();
     try { await R.openMic(); } catch (e) { msg("Sin micrófono: " + e.message + " Se usará el modo escribir."); T.modo = "escribir"; }
@@ -581,4 +594,19 @@
   pintarInicio(); show("inicio");
   if (Q.get("demo") === "1") sesionDemo(leerConfig());
   window.PALAS_LAB = { analizar: analizar, get S() { return S; } };
+
+  // cuenta PALAS + consentimiento + identidad
+  if (window.PalasCuenta) {
+    PalasCuenta.iniciar().then(function () {
+      if (window.PalasCuentaUI) PalasCuentaUI.montar("palas-lab");
+      var be = $("#id-enviar");
+      if (be) be.onclick = async function () {
+        var m = $("#id-msg");
+        if (!$("#id-cons").checked) { m.textContent = "Marca la casilla de consentimiento primero."; return; }
+        var lic = $("#id-lic").value.trim(); if (!lic) { m.textContent = "Escribe tu número de licencia."; return; }
+        try { await PalasCuenta.registrarConsentimiento("verificacion_identidad", true, "palas-lab"); await PalasCuenta.enviarIdentidad(lic, $("#id-foto").files[0] || null); m.textContent = "Enviado. Queda pendiente de revisión por PALAS."; }
+        catch (e) { m.textContent = e.message; }
+      };
+    });
+  }
 })();

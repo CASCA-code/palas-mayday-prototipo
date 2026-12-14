@@ -77,3 +77,12 @@ Otros límites de iPhone: el audio solo arranca tras un toque (ya se hace así);
 - FSRS para la repetición en MAYDAY.
 - Ranura de frecuencia cardiaca (Whoop por «Heart Rate Broadcast» BLE), sin hacer.
 - Voces: TTS de Microsoft vía edge-tts; revisar términos antes de un uso comercial.
+
+## Cambio del 2026-12-14: el teléfono es solo la app de inglés
+
+- La raíz del sitio (`/`) lleva directo a la app del teléfono (`mayday-app/`), que se presenta como «Inglés de radio». No muestra el laboratorio ni la separación PALAS / MAYDAY.
+- El laboratorio sigue aparte en `palas-lab/`, para usarlo en el laboratorio físico, en otro equipo.
+- El teléfono inicia sesión y carga las áreas de oportunidad del resultado de la evaluación; ese resultado decide qué se practica.
+- La separación interna se mantiene en código, datos (contratos `palas.*.v1`, claves `PALAS_*` en localStorage) y documentos.
+- Nuevos ejercicios: pares mínimos (escuchar y decir), shadowing y falsos amigos. Repaso con FSRS por habilidad. Detalle y fuentes en `aprendizaje.md`.
+- Cuentas: Supabase (proyecto `palas-prototipo`), solo con la llave publicable en `compartido/palas-config.js`. Con `?local=1` funciona sin conexión, guardando en el teléfono.

@@ -3,78 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1b2d">
-<title>MAYDAY · práctica diaria</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1b2d'/%3E%3Cpath d='M7 22 L12 10 L16 18 L20 10 L25 22' fill='none' stroke='%23f2a93b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f5f3ee">
+<title>Práctica de inglés de radio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f4d45'/%3E%3Cpath d='M8 20c3-8 6-8 8 0s5 8 8 0' fill='none' stroke='%23f5f3ee' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="top"><div class="marca">MAYDAY<span>inglés bajo presión</span></div><div class="racha" id="h-racha" title="Días seguidos"></div></header>
+<div class="app">
+<header class="top">
+  <div class="marca"><span class="logo" aria-hidden="true"></span><span>Inglés de radio</span></div>
+  <div class="racha" id="h-racha" aria-label="Días seguidos"></div>
+</header>
 
 <main id="hoy" class="pantalla">
-  <section class="tarjeta" id="h-perfil"></section>
-  <section>
-    <h2>Práctica de hoy</h2>
+  <section class="hero" id="h-perfil"></section>
+
+  <section class="bloque">
+    <div class="bloque-cab"><h2>Hoy</h2><span class="meta" id="h-meta"></span></div>
     <ol class="plan" id="h-plan"></ol>
-    <button class="primario" id="h-empezar"><img src="icons/play.svg" alt="">Empezar · <span id="h-min">10</span> min</button>
+    <button class="btn primario grande" id="h-empezar"><span class="ico ico-play" aria-hidden="true"></span>Empezar · <span id="h-min">10</span> min</button>
+  </section>
+
+  <section class="bloque">
+    <div class="bloque-cab"><h2>Tus habilidades</h2></div>
+    <div id="h-niveles" class="habilidades"></div>
+  </section>
+
+  <section class="bloque">
+    <div class="bloque-cab"><h2>Repaso programado</h2></div>
+    <div id="h-repaso" class="repaso"></div>
+  </section>
+
+  <details class="ajustes">
+    <summary><span class="ico ico-settings" aria-hidden="true"></span>Cuenta y ajustes</summary>
+    <div id="cuenta-slot"></div>
+    <label class="chk"><input type="checkbox" id="h-cons-mayday"> Autorizo que la app lea mis áreas de oportunidad de mi cuenta.</label>
+    <button class="btn sec" id="h-perfil-cuenta">Traer mis áreas de oportunidad</button>
     <div class="campo"><label for="h-trans">Cómo te escucho</label>
-      <select id="h-trans"><option value="auto">Automático</option><option value="webspeech">Reconocimiento del navegador</option><option value="whisper">Whisper en el teléfono</option><option value="whisper-atc">Whisper afinado con radio ATC (experimental)</option><option value="escribir">Escribo lo que dije</option></select></div>
-  </section>
-  <section>
-    <h2>Tus niveles</h2>
-    <div id="h-niveles"></div>
-  </section>
-  <section>
-    <h2>Conexión con PALAS</h2>
-    <p class="nota">MAYDAY no guarda datos propios: tu desempeño es de PALAS. El laboratorio manda tu perfil y aquí regresa tu avance.</p>
-    <div class="botones">
-      <button class="sec" id="h-perfil-local"><img src="icons/rotate-ccw.svg" alt="">Leer perfil del laboratorio</button>
-      <label class="sec file"><img src="icons/upload.svg" alt="">Importar perfil (.json)<input type="file" id="h-perfil-arch" accept="application/json"></label>
-      <button class="sec" id="h-exportar"><img src="icons/download.svg" alt="">Exportar avance para PALAS</button>
-    </div>
-    <p class="msg" id="h-msg"></p>
-  </section>
-  <p class="pie">MAYDAY es un programa de Jorge del Carpio. Los datos de práctica son propiedad de PALAS. <a href="../palas-lab/index.html">Ir al laboratorio PALAS</a></p>
+      <select id="h-trans"><option value="auto">Automático</option><option value="webspeech">Reconocimiento del navegador</option><option value="whisper">Whisper en el teléfono</option><option value="whisper-atc">Whisper afinado con radio (experimental)</option><option value="escribir">Escribo lo que dije</option></select></div>
+    <details class="sub">
+      <summary>Otras formas de pasar datos</summary>
+      <div class="botones">
+        <button class="btn sec" id="h-perfil-local">Leer resultados guardados en este teléfono</button>
+        <label class="btn sec file">Importar resultados (.json)<input type="file" id="h-perfil-arch" accept="application/json"></label>
+        <button class="btn sec" id="h-exportar">Exportar mi avance (.json)</button>
+      </div>
+    </details>
+    <p class="msg" id="h-msg" role="status"></p>
+  </details>
+  <p class="pie">Sesiones cortas todos los días. El repaso vuelve justo antes de que se olvide.</p>
 </main>
 
-<main id="ej" class="pantalla" hidden>
-  <div class="prog"><span id="e-barra"></span></div>
-  <div class="e-cab"><span id="e-num"></span><span class="chip" id="e-tipo"></span><span class="chip suave" id="e-nivel"></span></div>
+<main id="ej" class="pantalla ej" hidden>
+  <div class="ej-top">
+    <button class="icono-btn" id="e-salir" aria-label="Salir de la práctica"><span class="ico ico-x" aria-hidden="true"></span></button>
+    <div class="prog" role="progressbar" aria-label="Avance"><span id="e-barra"></span></div>
+    <span class="e-num" id="e-num"></span>
+  </div>
+  <div class="e-cab"><span class="chip" id="e-tipo"></span><span class="chip suave" id="e-nivel"></span></div>
   <h1 id="e-titulo"></h1>
   <p class="instr" id="e-instr"></p>
   <div class="card-dato" id="e-tarjeta" hidden></div>
-  <button class="radio-btn" id="e-play"><img src="icons/radio.svg" alt=""><span>Escuchar</span></button>
-  <p class="nota centro" id="e-cond"></p>
+  <button class="audio" id="e-play"><span class="audio-ico"><span class="ico ico-volume" aria-hidden="true"></span></span><span>Escuchar</span></button>
+  <p class="cond" id="e-cond"></p>
   <div class="opciones" id="e-opciones" hidden></div>
   <div id="e-voz" hidden>
-    <button class="mic" id="e-mic"><img src="icons/mic.svg" alt=""><span>Toca para hablar</span></button>
+    <button class="mic" id="e-mic"><span class="ico ico-mic" aria-hidden="true"></span><span>Toca para hablar</span></button>
     <div class="nivel"><span id="e-nivel-mic"></span></div>
     <p class="vivo" id="e-vivo"></p>
-    <textarea id="e-texto" rows="3" placeholder="O escribe aquí lo que dirías por radio (en inglés)"></textarea>
-    <button class="primario" id="e-enviar"><img src="icons/send.svg" alt="">Revisar</button>
+    <details class="escribir"><summary>Prefiero escribirlo</summary>
+      <textarea id="e-texto" rows="3" placeholder="Escribe en inglés lo que dirías por radio"></textarea>
+      <button class="btn primario" id="e-enviar">Revisar</button>
+    </details>
   </div>
-  <div class="fb" id="e-fb" hidden></div>
-  <button class="primario" id="e-sig" hidden>Siguiente</button>
-  <button class="link" id="e-salir">Salir de la práctica</button>
+  <div class="fb" id="e-fb" hidden aria-live="polite"></div>
+  <div class="ej-pie"><button class="btn primario grande" id="e-sig" hidden>Siguiente</button></div>
 </main>
 
 <main id="fin" class="pantalla" hidden>
-  <h1>Listo por hoy</h1>
+  <div class="fin-cab"><span class="fin-ico"><span class="ico ico-check" aria-hidden="true"></span></span><h1>Listo por hoy</h1></div>
   <div class="tarjeta" id="f-resumen"></div>
-  <h2>Qué mejoró y qué sigue</h2>
-  <div id="f-detalle"></div>
+  <section class="bloque">
+    <div class="bloque-cab"><h2>Qué practicaste</h2></div>
+    <div id="f-detalle" class="habilidades"></div>
+  </section>
   <div class="tarjeta aviso" id="f-banderas" hidden></div>
   <div class="botones">
-    <button class="primario" id="f-exportar"><img src="icons/download.svg" alt="">Exportar avance para PALAS</button>
-    <button class="sec" id="f-inicio">Volver al inicio</button>
+    <button class="btn primario grande" id="f-inicio">Volver al inicio</button>
+    <button class="btn link" id="f-exportar">Exportar mi avance (.json)</button>
   </div>
-  <p class="msg" id="f-msg"></p>
+  <p class="msg" id="f-msg" role="status"></p>
 </main>
+</div>
 
+<script src="../compartido/palas-config.js"></script>
+<script src="../vendor/supabase/supabase.min.js"></script>
+<script src="../compartido/cuenta.js"></script>
+<script src="../compartido/cuenta-ui.js"></script>
+<script src="../vendor/fsrs/ts-fsrs.umd.js"></script>
 <script src="js/banco.js"></script>
+<script src="js/pron.js"></script>
 <script src="js/puntaje.js"></script>
 <script src="js/radio.js"></script>
 <script src="js/transcribir.js"></script>
+<script src="js/repaso.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
