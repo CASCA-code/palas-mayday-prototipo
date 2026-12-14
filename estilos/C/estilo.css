@@ -1,0 +1,55 @@
+/* C · Reproductor de audio mínimo. Referencias (Godly, hoy recent.design): Endel Manifesto https://manifesto.endel.io/ · MD Vinyl (capturas de App Store) · Desktop.fm https://desktop.fm/ · Linear Mobile (capturas) */
+@font-face { font-family: "Hanken Grotesk"; src: url("../fonts/hanken.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --fondo: #0e0e10; --sup: #1a1a1e; --sup2: #242429; --tinta: #f4f4f2; --tinta2: #9a9aa2; --linea: #2c2c32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #000; font: 15px/1.4 "Hanken Grotesk", system-ui, sans-serif; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.tel { width: 390px; min-height: 844px; margin: 0 auto; background: var(--fondo); padding: 0 20px 12px; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.ico { display: inline-block; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+.ico-x { --m: url("../icons/x.svg"); } .ico-play { --m: url("../icons/play.svg"); } .ico-set { --m: url("../icons/settings.svg"); } .ico-rep { --m: url("../icons/rotate-ccw.svg"); }
+
+.cab { display: flex; justify-content: space-between; align-items: center; padding: 18px 0 6px; }
+.marca { font-weight: 600; font-size: 15px; color: var(--tinta2); }
+.aj { width: 44px; height: 44px; display: grid; place-items: center; color: var(--tinta2); margin-right: -10px; }
+.ahora { background: var(--sup); border-radius: 20px; padding: 20px 20px 18px; margin-top: 8px; }
+.sub { margin: 0; color: var(--tinta2); font-size: 13px; }
+h1 { font-size: 40px; line-height: 1.02; letter-spacing: -.025em; font-weight: 600; margin: 6px 0 22px; }
+.onda { display: flex; align-items: center; gap: 3px; height: 56px; }
+.onda i { flex: 1; background: #4a4a52; border-radius: 2px; min-width: 2px; }
+.onda i.on { background: var(--tinta); }
+.onda-pie { display: flex; justify-content: space-between; color: var(--tinta2); font-size: 12px; margin-top: 8px; }
+.play { margin-top: 18px; height: 56px; border-radius: 28px; background: var(--tinta); color: #0e0e10; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 17px; }
+.play .ico { width: 20px; height: 20px; }
+
+.cola, .areas { margin-top: 20px; }
+.cola-cab { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--tinta2); margin-bottom: 6px; }
+.cola-cab span:first-child { color: var(--tinta); font-weight: 600; font-size: 15px; }
+.cola ol { list-style: none; margin: 0; padding: 0; }
+.cola li { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.mini { display: flex; align-items: center; gap: 2px; height: 28px; width: 36px; background: var(--sup2); border-radius: 6px; padding: 0 6px; }
+.mini i { flex: 1; background: #8a8a92; border-radius: 1px; transform: scaleY(.45); }
+.cola .t { font-weight: 500; } .cola small { display: block; color: var(--tinta2); font-weight: 400; font-size: 13px; }
+.dur { color: var(--tinta2); font-size: 13px; }
+.medidores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.medidores div { background: var(--sup); border-radius: 14px; padding: 10px 12px; }
+.medidores b { display: block; font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+.medidores span { display: block; color: var(--tinta2); font-size: 12px; line-height: 1.25; margin-top: 2px; }
+
+/* ejercicio */
+.ej-cab { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; padding-top: 12px; }
+.cerrar { width: 44px; height: 44px; display: grid; place-items: center; margin-left: -12px; color: var(--tinta2); }
+.cuenta { text-align: center; color: var(--tinta2); font-size: 14px; }
+.tipo { font-size: 13px; color: var(--tinta2); }
+.pista { margin-top: 18px; background: var(--sup); border-radius: 24px; padding: 24px 20px 18px; }
+.onda.grande { height: 120px; gap: 3px; margin-top: 14px; }
+.controles { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 18px; }
+.sec { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--tinta2); }
+.vel { font-weight: 700; color: var(--tinta); }
+.grande-btn { width: 76px; height: 76px; border-radius: 50%; background: var(--tinta); color: #0e0e10; display: grid; place-items: center; }
+.grande-btn .ico { width: 30px; height: 30px; margin-left: 3px; }
+.cond { text-align: center; color: var(--tinta2); font-size: 13px; margin: 14px 0 0; }
+.preg { font-size: 26px; margin: 28px 0 16px; letter-spacing: -.015em; }
+.ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ops button { height: 76px; border-radius: 16px; background: var(--sup); color: var(--tinta); font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+.ops button:hover, .ops button:focus-visible { background: var(--sup2); }
