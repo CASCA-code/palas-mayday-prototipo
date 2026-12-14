@@ -86,3 +86,15 @@ Otros límites de iPhone: el audio solo arranca tras un toque (ya se hace así);
 - La separación interna se mantiene en código, datos (contratos `palas.*.v1`, claves `PALAS_*` en localStorage) y documentos.
 - Nuevos ejercicios: pares mínimos (escuchar y decir), shadowing y falsos amigos. Repaso con FSRS por habilidad. Detalle y fuentes en `aprendizaje.md`.
 - Cuentas: Supabase (proyecto `palas-prototipo`), solo con la llave publicable en `compartido/palas-config.js`. Con `?local=1` funciona sin conexión, guardando en el teléfono.
+
+
+## Cambio del 2026-12-14 (tarde): app instalable, recordatorio, envoltorio nativo, voces reales y calibración
+
+- **Se puede instalar (PWA):** las dos apps tienen `manifest.webmanifest`, iconos y `sw.js`. El service worker busca primero en la red y, si no hay red, usa la copia guardada. No guarda en caché ni los modelos .onnx/.wasm ni nada de otros dominios. En Android aparece el botón «Instalar la app»; en iPhone se instala con Compartir → «Agregar a inicio».
+- **Recordatorio diario** (en el inicio, sección «Recordatorio diario»):
+  1. Archivo .ics que se repite cada día. Funciona en iPhone y Android.
+  2. Notificación por periodic background sync. Solo funciona en Chrome Android con la app instalada.
+  3. Aviso dentro de la app si todavía no practicaste ese día.
+- **Envoltorio nativo para BLE:** en `nativo/`, con Capacitor 7 y @capacitor-community/bluetooth-le (licencia MIT). Envuelve el laboratorio tal como está. El adaptador `palas-lab/js/eda-nativo.js` se comunica con el sensor EDA por Nordic UART. Los pasos para compilar están en `nativo/README.md`.
+- **Voces reales:** ver `voces_reales.md`. Todavía no se reemplazó el audio sintético.
+- **Calibración contra ATCO2:** ver `calibracion.md`. Solo se publican números agregados; los datos de ATCO2 no se redistribuyen.

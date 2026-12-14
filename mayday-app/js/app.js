@@ -491,6 +491,7 @@
     if (window.PalasCuenta && S && S.audios) PalasCuenta.guardarGrabaciones(S_inicio_id || ("m-" + Date.now().toString(36)), S.audios, "mayday-app").catch(function () { });
     if (window.PalasCuenta) PalasCuenta.subirProgreso(prog).catch(function () { });
     localStorage.setItem(K_PROG, JSON.stringify(prog));
+    if (window.PWA) PWA.practicoHoy();
     var m = prom(S.resultados.map(function (a) { return a.puntaje; }));
     $("#f-resumen").innerHTML = "<b>" + S.resultados.length + " ejercicios</b> · promedio " + m + " de 100<p class=\"nota\">" + (racha() > 1 ? racha() + " días seguidos practicando." : "Primer día de la racha.") + "</p>";
     $("#f-detalle").innerHTML = TIPOS.map(function (t) { var a = S.resultados.filter(function (x) { return x.tipo === t; }); if (!a.length) return ""; return barra(NOMBRE_TIPO[t], prom(a.map(function (x) { return x.puntaje; })), 100, a.length + (a.length === 1 ? " ejercicio" : " ejercicios") + " · ahora en nivel " + prefs.niveles[t]); }).join("");

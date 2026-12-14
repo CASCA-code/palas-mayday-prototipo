@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#f5f3ee">
 <title>Práctica de inglés de radio</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f4d45'/%3E%3Cpath d='M8 20c3-8 6-8 8 0s5 8 8 0' fill='none' stroke='%23f5f3ee' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/app/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -16,6 +19,7 @@
 </header>
 
 <main id="hoy" class="pantalla">
+  <p class="aviso-dia" id="h-aviso" hidden></p>
   <section class="hero" id="h-perfil"></section>
 
   <section class="bloque">
@@ -33,6 +37,8 @@
     <div class="bloque-cab"><h2>Repaso programado</h2></div>
     <div id="h-repaso" class="repaso"></div>
   </section>
+
+  <section class="bloque" id="h-recordatorio"></section>
 
   <details class="ajustes">
     <summary><span class="ico ico-settings" aria-hidden="true"></span>Cuenta y ajustes</summary>
@@ -108,5 +114,7 @@
 <script src="js/transcribir.js"></script>
 <script src="js/repaso.js"></script>
 <script src="js/app.js"></script>
+<script src="../compartido/pwa.js"></script>
+<script src="js/pwa-ui.js"></script>
 </body>
 </html>

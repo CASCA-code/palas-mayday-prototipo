@@ -1,0 +1,18 @@
+{
+ "appId": "mx.palas.lab",
+ "appName": "PALAS Lab",
+ "webDir": "www",
+ "server": {
+  "androidScheme": "https"
+ },
+ "plugins": {
+  "BluetoothLe": {
+   "displayStrings": {
+    "scanning": "Buscando sensor…",
+    "cancel": "Cancelar",
+    "availableDevices": "Sensores",
+    "noDeviceFound": "No encontré el sensor"
+   }
+  }
+ }
+}

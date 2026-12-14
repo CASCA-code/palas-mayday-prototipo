@@ -185,3 +185,10 @@ select, textarea, input[type=email], input[type=text], .campo input { width: 100
 .fila-b span.mal { background: var(--mal); } .fila-b span.medio { background: #c08a2e; }
 .fila-v { font-variant-numeric: tabular-nums; color: var(--tinta2); font-weight: 600; font-size: 14px; }
 .fila-x { grid-column: 1 / -1; color: var(--tinta2); font-size: 13px; font-weight: 400; }
+
+.ico-calendar { --m: url("icons/calendar-check.svg"); } .ico-bell { --m: url("icons/bell.svg"); } .ico-download { --m: url("icons/download.svg"); }
+.tarjeta-rec { background: var(--carta); border: 1px solid var(--linea); border-radius: var(--r2); padding: 14px; display: grid; gap: 10px; }
+.tarjeta-rec .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--linea); background: var(--papel); color: var(--bosque); font-weight: 600; }
+.fila-rec { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fila-rec select { width: auto; min-width: 110px; }
+.aviso-dia { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r2); background: var(--coral-suave); color: #8a3a22; font-weight: 600; font-size: 15px; }
