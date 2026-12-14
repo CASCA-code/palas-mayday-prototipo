@@ -98,3 +98,11 @@ Otros límites de iPhone: el audio solo arranca tras un toque (ya se hace así);
 - **Envoltorio nativo para BLE:** en `nativo/`, con Capacitor 7 y @capacitor-community/bluetooth-le (licencia MIT). Envuelve el laboratorio tal como está. El adaptador `palas-lab/js/eda-nativo.js` se comunica con el sensor EDA por Nordic UART. Los pasos para compilar están en `nativo/README.md`.
 - **Voces reales:** ver `voces_reales.md`. Todavía no se reemplazó el audio sintético.
 - **Calibración contra ATCO2:** ver `calibracion.md`. Solo se publican números agregados; los datos de ATCO2 no se redistribuyen.
+
+## Cambio del 2026-12-14 (4 pm): interfaz v3 «panel de radio»
+
+- La app del teléfono cambia a una placa gris carbón con ámbar de pantalla de radio, encabezado con tornillos como un radio COM y teclas rectangulares. Las secciones son listas con líneas, sin tarjetas redondeadas.
+- Tipografía: B612 (cabina, Airbus), Barlow (texto) e IBM Plex Mono (lecturas), guardadas en `fonts/` con sus licencias OFL.
+- El laboratorio usa los mismos colores y tipografías. Los iconos de la app instalada ahora son la pantalla «COM».
+- Cachés del service worker: `ingles-radio-v3` y `palas-lab-v2`.
+- Capturas antes/después: `capturas/ui_v3_*.png`. Repos consultados: `repos_investigados.md`.

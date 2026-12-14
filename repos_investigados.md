@@ -122,3 +122,20 @@ Licencias revisadas con la API de GitHub el 2026-12-14.
 | Repo | Licencia | Decisión |
 |---|---|---|
 | [supabase/supabase-js](https://github.com/supabase/supabase-js) (2.120.0) | MIT | **Usado.** vendor/supabase/, con su LICENSE. Solo con la llave publicable. |
+
+## Diseño de interfaz (2026-12-14, v3 «panel de radio»)
+
+| Repo / fuente | Licencia | Decisión |
+|---|---|---|
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | **Usado como guía.** Lista de rasgos de UI «hecha por IA»: texto con degradado, vidrio y desenfoque decorativos, barra de color a un lado de una caja redondeada, cuadrículas de tarjetas iguales, emojis o glifos como iconos. Se revisó la v3 contra esa lista. |
+| [style-dictionary/style-dictionary](https://github.com/style-dictionary/style-dictionary) | Apache-2.0 | **Idea.** Sistema de tokens de diseño. Aquí los tokens van como variables CSS en `:root` (color, radio, tipografía), sin herramienta de build. |
+| [primer/primitives](https://github.com/primer/primitives) | MIT | **Idea.** Tokens primitivos y semánticos separados (GitHub Primer). |
+| [polarsys/b612](https://github.com/polarsys/b612) (vía google/fonts) | OFL-1.1 | **Usado.** B612, la tipografía que Airbus encargó para las pantallas de cabina. Títulos, números y etiquetas. En `fonts/` con su OFL. |
+| [jpt/barlow](https://github.com/jpt/barlow) (vía google/fonts) | OFL-1.1 | **Usado.** Barlow, grotesca de señalización, para el texto. En `fonts/` con su OFL. |
+| IBM Plex Mono (vía google/fonts) | OFL-1.1 | **Usado.** Lecturas, contadores y etiquetas técnicas. En `fonts/` con su OFL. |
+| [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | ISC | **Usado.** Iconos ya guardados en `mayday-app/icons/`; un solo set. |
+| [ankidroid/Anki-Android](https://github.com/ankidroid/Anki-Android) | GPL-3.0 | **Idea.** Repaso por tarjetas con conteos claros (pendientes, mañana). No se copia código por la licencia. |
+| [sanidhyy/duolingo-clone](https://github.com/sanidhyy/duolingo-clone) | MIT | **No.** Estilo de juego con colores brillantes y mascota; no va con pilotos. |
+| [henriquesirot/EFBv](https://github.com/henriquesirot/EFBv) | sin licencia indicada | **Idea.** Bolsa de vuelo electrónica (EFB) de simulador: pantallas oscuras, datos en tablas, poco adorno. |
+| [6639835/chart-viewer](https://github.com/6639835/chart-viewer) | MIT | **Idea.** Visor de cartas aeronáuticas. De ahí sale la tarjeta de datos color papel de vuelo. |
+| [opiopan/simhid-g1000](https://github.com/opiopan/simhid-g1000) | MIT | **Idea.** Panel físico tipo Garmin G1000: teclas rectangulares rotuladas, pantalla oscura. |

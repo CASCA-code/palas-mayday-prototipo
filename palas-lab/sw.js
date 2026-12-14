@@ -1,5 +1,5 @@
 /* sw.js — service worker: funciona sin conexión (precache del núcleo, audio en caché al usarse) y recordatorio diario. */
-var CACHE = "palas-lab-v1";
+var CACHE = "palas-lab-v2";
 var NUCLEO = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(NUCLEO); }).then(function () { return self.skipWaiting(); }));
