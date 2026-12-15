@@ -432,6 +432,15 @@
     return { s: S[id], cont: false };
   }
 
+  var TAU_VISTA = 6; // s
+  function suavizarVista(serie, tau) {
+    var al = 1 - Math.exp(-1 / tau), out = serie.map(function (p) { return { t: p.t, v: p.v }; }), prev = null;
+    for (var i = 0; i < out.length; i++) { if (out[i].v == null) continue; prev = prev == null ? out[i].v : prev + al * (out[i].v - prev); out[i].v = prev; }
+    prev = null;
+    for (var j = out.length - 1; j >= 0; j--) { if (out[j].v == null) continue; prev = prev == null ? out[j].v : prev + al * (out[j].v - prev); out[j].v = prev; }
+    return out;
+  }
+
   function dibujarTimeline(S, F) {
     var L = 40, R = 16, top = 26, H = 270, base = top + H;
     var o = ['<svg viewBox="0 0 ' + W + " " + (base + 30) + '" class="tl" role="img" aria-label="Índice de estrés fusionado y cofactores en el tiempo, con bandas de estímulos">'];
@@ -441,11 +450,12 @@
     o.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yu + '" y2="' + yu + '" class="umbral"/><text x="' + (W - R - 2) + '" y="' + (yu - 5) + '" class="ax" text-anchor="end">umbral ' + cfg.umbral + "</text>");
     var fb = finBase();
     o.push('<line x1="' + xDe(fb, L, R).toFixed(1) + '" x2="' + xDe(fb, L, R).toFixed(1) + '" y1="' + top + '" y2="' + base + '" class="base-fin"/><text x="' + (xDe(fb, L, R) + 5).toFixed(1) + '" y="' + (base - 8) + '" class="ax">fin de línea base</text>');
-    // cofactores: líneas delgadas
+    // cofactores: líneas delgadas, suavizadas solo para mostrar (EMA hacia adelante y hacia atrás, sin desfase).
+    // Los valores sin suavizar siguen en la fusión, en Detalle y en la exportación.
     CANALES.forEach(function (c) {
       if (!A.visibles[c.id]) return;
-      var sc = serieCanal(S, c.id);
-      var d = sc.cont ? lineaContinua(sc.s, L, R, base, H, c.id === "eda" ? 3000 : 6000) : lineaEscalon(sc.s, L, R, base, H);
+      var suave = suavizarVista(F.map(function (p) { return { t: p.t, v: p.partes[c.id] }; }), TAU_VISTA);
+      var d = lineaContinua(suave, L, R, base, H, 3000);
       if (d) o.push('<path d="' + d + '" class="cof" stroke="' + c.color + '"/>');
     });
     // índice fusionado: línea gruesa

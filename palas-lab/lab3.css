@@ -53,7 +53,7 @@ input, select, textarea { background: #fff; color: #111; border: 1px solid #d9d9
 .lienzo .umbral { stroke: #111; stroke-opacity: .22; stroke-dasharray: 2 5; }
 .lienzo .base-fin { stroke: #111; stroke-opacity: .15; stroke-dasharray: 2 4; }
 .lienzo .ahora { stroke: #111; stroke-opacity: .35; stroke-width: 1; }
-.lienzo .cof { fill: none; stroke-width: 1.2; stroke-opacity: .85; stroke-linejoin: round; }
+.lienzo .cof { fill: none; stroke-width: 1.3; stroke-opacity: .45; stroke-linejoin: round; }
 .lienzo .fusion-l { fill: none; stroke: #111; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .lienzo .punto circle { fill: #fff; stroke: #111; stroke-width: 1.5; cursor: pointer; }
 .lienzo .punto-scr circle { fill: #111; }
