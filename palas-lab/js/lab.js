@@ -2,16 +2,17 @@
 (function () {
   "use strict";
   var B = window.PALAS_BANCO, P = window.Puntaje, R = window.Radio, T = window.Transcribir, D = window.PalasDatos;
-  var ITEMS = B.items, byId = {}; ITEMS.forEach(function (i) { byId[i.id] = i; });
+  var VR = ((window.PALAS_VOZ_REAL && window.PALAS_VOZ_REAL.items) || []).filter(function (i) { return !i.dudoso; }); // voz real de controladores (los clips con audio dudoso no se usan)
+  var ITEMS = B.items.concat(VR), byId = {}; ITEMS.forEach(function (i) { byId[i.id] = i; });
   window.PALAS_LEXICO = P.buildLexicon(ITEMS.map(function (i) { return (i.rb || "") + " " + (i.atc_texto || ""); }));
   var L5 = window.PALAS_LAB5 || { enmiendas: {}, situaciones: {}, doble: null };
   var VOZ = (window.PALAS_ROL === "participante"); // participante: solo voz, sin botones ni opciones
   var H = window.PalasHabla;
-  var NOMBRE_EST = { ruido: "Ruido de cabina y estática", alarma: "Alarmas", saturacion: "Frecuencia saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión de tiempo", enmienda: "Enmienda de último momento", emergencia: "Emergencia (declarar MAYDAY / PAN PAN)" };
-  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#8fb1c9", acento: "#9cc59a", doble_tarea: "#c79bd1", presion: "#f0e2c8", enmienda: "#5b8def", emergencia: "#b3261e" };
-  var PESO_EST = { ruido: 1.0, alarma: 1.0, saturacion: 1.2, velocidad: 1.0, acento: 0.8, doble_tarea: 1.5, presion: 1.0, enmienda: 1.3, emergencia: 1.6 };
+  var NOMBRE_EST = { ruido: "Ruido de cabina y estática", alarma: "Alarmas", saturacion: "Frecuencia saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión de tiempo", enmienda: "Enmienda de último momento", emergencia: "Emergencia (declarar MAYDAY / PAN PAN)", voz_real: "Voz real ATC" };
+  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#8fb1c9", acento: "#9cc59a", doble_tarea: "#c79bd1", presion: "#f0e2c8", enmienda: "#5b8def", emergencia: "#b3261e", voz_real: "#4fb3a5" };
+  var PESO_EST = { ruido: 1.0, alarma: 1.0, saturacion: 1.2, velocidad: 1.0, acento: 0.8, doble_tarea: 1.5, presion: 1.0, enmienda: 1.3, emergencia: 1.6, voz_real: 1.2 };
   var NOMBRE_HAB = { comprension: "Comprensión", readback: "Readback (precisión)", numeros: "Números críticos", estructura: "Estructura del mensaje", diccion: "Dicción / claridad", inteligibilidad: "Inteligibilidad", completitud: "Completitud", fluidez: "Fluidez (titubeos y pausas)", latencia: "Tiempo de respuesta", plain_english: "Plain English (emergencias y no rutina)", emergencia: "Declarar MAYDAY / PAN PAN" };
-  var NOMBRE_CAT = { numeros: "Números en autorizaciones", rodaje: "Rodaje y pista", fijos: "Fijos y rutas", no_estandar: "Vocabulario no estándar", meteo: "Meteorología", trafico: "Tráfico", emergencia: "Emergencias", medico: "Emergencia médica", falla: "Fallas técnicas", combustible: "Combustible", relay: "Relevar mensajes" };
+  var NOMBRE_CAT = { numeros: "Números en autorizaciones", rodaje: "Rodaje y pista", fijos: "Fijos y rutas", no_estandar: "Vocabulario no estándar", meteo: "Meteorología", trafico: "Tráfico", emergencia: "Emergencias", medico: "Emergencia médica", falla: "Fallas técnicas", combustible: "Combustible", relay: "Relevar mensajes", voz_real: "Voz real de controladores" };
   var TIPO_NOMBRE = { R: "Readback", C: "Comprensión", A: "Responder a ATC", D: "Declarar", Y: "Relevar" };
 
   var $ = function (s) { return document.querySelector(s); };
@@ -46,13 +47,21 @@
       return best;
     }
     function itemDe(tipo) {
-      var cand = ITEMS.filter(function (i) { return i.tipo === tipo && !usados[i.id]; });
-      if (!cand.length) { ITEMS.forEach(function (i) { if (i.tipo === tipo) delete usados[i.id]; }); cand = ITEMS.filter(function (i) { return i.tipo === tipo; }); }
+      var cand = ITEMS.filter(function (i) { return i.tipo === tipo && !i.voz_real && !usados[i.id]; });
+      if (!cand.length) { ITEMS.forEach(function (i) { if (i.tipo === tipo) delete usados[i.id]; }); cand = ITEMS.filter(function (i) { return i.tipo === tipo && !i.voz_real; }); }
       var it = cand[Math.floor(Math.random() * cand.length)]; usados[it.id] = (usados[it.id] || 0) + 1; return it;
     }
     function condSiguiente() {
       if (!ciclo.length) { var l = []; D.ESTIMULOS.forEach(function (e) { for (var k = 0; k < cfg.exposicion[e].peso; k++) l.push(e); }); ciclo = shuffle(l); }
       return ciclo.shift();
+    }
+    /* Voz real: el nivel del estímulo elige la dificultad del clip (1 fáciles y medios, 2 medios, 3 difíciles y medios). */
+    var usadosVR = {};
+    function itemVozReal(nivel) {
+      var ok = nivel >= 3 ? ["hard", "medium"] : (nivel === 2 ? ["medium"] : ["easy", "medium"]);
+      var cand = VR.filter(function (i) { return ok.indexOf(i.dificultad) >= 0 && !usadosVR[i.id]; });
+      if (!cand.length) { usadosVR = {}; cand = VR.filter(function (i) { return ok.indexOf(i.dificultad) >= 0; }); }
+      var it = cand[Math.floor(Math.random() * cand.length)]; usadosVR[it.id] = 1; return it;
     }
     return function (n, frac) {
       var fase = frac < 0.15 || n < 3 ? "base" : (frac < 0.6 ? "simple" : "combinado");
@@ -73,6 +82,10 @@
         if (!conds.emergencia) conds.emergencia = 1;
       }
       if (conds.doble_tarea && it.tipo === "D") delete conds.doble_tarea;
+      if (conds.voz_real) {
+        if (VR.length) { it = itemVozReal(conds.voz_real); delete conds.enmienda; delete conds.emergencia; delete conds.acento; }
+        else delete conds.voz_real;
+      }
       return { n: n, fase: fase, item: it.id, conds: conds, carga: carga(conds) };
     };
   }
@@ -116,6 +129,7 @@
   function ev(tipo, extra) { if (!S) return; var e = { t: Math.round(S.reloj ? S.reloj() : performance.now() - S.t0), tipo: tipo }; for (var k in extra) e[k] = extra[k]; S.eventos.push(e); if (window.PalasEDA && !S.demo) PalasEDA.evento(e, e.t0 != null ? e.t0 : e.t); emitir("evento", { sesion: S.id, e: e }); return e; }
 
   function audioDe(it, conds) {
+    if (it.voz_real) return { url: it.audio_real, rate: conds.velocidad ? 1 + 0.07 * conds.velocidad : 1, acento: it.acento };
     var a = it.audio; if (!a) return null;
     var url = conds.acento ? a.acc : a.us, rate = 1;
     if (conds.velocidad) { if (conds.velocidad === 1) rate = 1.15; else { url = url.replace(".mp3", "_fast.mp3"); rate = conds.velocidad === 3 ? 1.12 : 1.0; } }
@@ -183,6 +197,10 @@
     if (conds.velocidad) ev("estimulo", { sub: "velocidad", t0: step.t_inicio + 500, dur: 4000 });
     if (conds.acento) ev("estimulo", { sub: "acento", t0: step.t_inicio + 500, dur: 4000 });
     if (conds.presion) ev("estimulo", { sub: "presion", t0: step.t_inicio, dur: null });
+    if (conds.voz_real && it.voz_real) {
+      step.voz_real = { clip: it.id.replace(/^VR_/, ""), dificultad: it.dificultad, acento: it.acento, corpus: it.corpus, ppm: it.ppm, trafico_real: it.real_traffic };
+      ev("estimulo", { sub: "voz_real", t0: step.t_inicio, dur: null, clip: step.voz_real.clip, dificultad: it.dificultad });
+    }
 
     if (it.tipo === "D" && VOZ && L5.situaciones[it.id]) {
       setEstado("Escucha", "escucha");
@@ -277,8 +295,10 @@
     }
     if (!blob || S.demoVivo) { h.pron = null; h.pron_nota = S.demoVivo ? "sesión de ejemplo" : "sin grabación"; cerrar(); return; }
     var clave = step.enmienda ? step.item + "_ENM" : step.item;
+    var sinObjetivo = it.voz_real && !(H.objetivo && H.objetivo(clave)); // clip sin frase en pronunciacion-objetivos.json: se puntúa contenido, fluidez y latencia
     R.aPCM16k(blob).then(function (pcm) {
       h.fluidez = H.fluidez(res, pcm, 16000);
+      if (sinObjetivo) { h.pron_nota = "Voz real: sin objetivo de pronunciación, se puntúa contenido, fluidez y latencia."; return null; }
       return H.pronunciar(pcm, clave).then(function (pr) { h.pron = pr && !pr.error ? pr : null; if (pr && pr.error) h.pron_nota = pr.error; });
     }).catch(function (e) { h.pron_nota = String(e && e.message || e); }).then(cerrar);
   }
@@ -292,7 +312,7 @@
   }
   function pasoPublico(step) {
     var o = JSON.parse(JSON.stringify({ n: step.n, fase: step.fase, item: step.item, conds: step.conds, carga: step.carga, t_inicio: step.t_inicio, t_fin: step.t_fin, m: step.m || null,
-      r: step.r ? { texto: step.r.texto || "", say_again: step.r.say_again || 0, latencia_ms: step.r.latencia_ms, pausas: step.r.pausas || [], opcion: step.r.opcion, tarea_doble: step.r.tarea_doble || null, confianza: step.r.confianza } : null, habla: step.habla ? hablaPublica(step.habla) : null, enmienda: step.enmienda || null }));
+      r: step.r ? { texto: step.r.texto || "", say_again: step.r.say_again || 0, latencia_ms: step.r.latencia_ms, pausas: step.r.pausas || [], opcion: step.r.opcion, tarea_doble: step.r.tarea_doble || null, confianza: step.r.confianza } : null, habla: step.habla ? hablaPublica(step.habla) : null, enmienda: step.enmienda || null, voz_real: step.voz_real || null }));
     o.audio = !!(S && S.audios && S.audios[step.n]);
     return o;
   }
@@ -679,7 +699,7 @@
     S = nuevaSesion(cfg, true); S.audios = {};
     var pick = Picker(cfg), total = cfg.duracion_min * 60000, t = 0, n = 0;
     S.reloj = function () { return t; };
-    var debil = { ruido: 0.9, saturacion: 0.6, doble_tarea: 0.5, velocidad: 0.35, acento: 0.25, alarma: 0.25, presion: 0.45 };
+    var debil = { voz_real: 0.55, ruido: 0.9, saturacion: 0.6, doble_tarea: 0.5, velocidad: 0.35, acento: 0.25, alarma: 0.25, presion: 0.45 };
     while (t < total) {
       var step = pick(n, t / total), it = byId[step.item], c = step.conds;
       step.t_inicio = t;

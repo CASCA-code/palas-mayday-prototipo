@@ -37,7 +37,7 @@ Ejemplo completo: `ejemplos/perfil_ejemplo.json` (sesión de demostración, pilo
 | `demo` | bool | true si salió del reporte de demostración. |
 | `sesion` | {id, duracion_min, reactivos, transcripcion} | |
 | `linea_base`, `resumen` | objeto | Desempeño, latencia y titubeos de la fase base; conteos de la sesión (say again, solo roger, lenguaje mitigado, cambio de idioma, errores de número, tarea doble, velocidad). |
-| `estimulos[]` | {tipo, n, desempeno, delta_vs_base, latencia_delta_ms, efecto} | Ordenados del que más afecta al que menos. `tipo` ∈ ruido, alarma, saturacion, velocidad, acento, doble_tarea, presion. |
+| `estimulos[]` | {tipo, n, desempeno, delta_vs_base, latencia_delta_ms, efecto} | Ordenados del que más afecta al que menos. `tipo` ∈ ruido, alarma, saturacion, velocidad, acento, doble_tarea, presion, enmienda, emergencia, voz_real (clips reales de controladores, ver voces_reales.md). |
 | `habilidades[]` | {id, valor, n, sin_estres, bajo_estres, nivel 1–5} | Ver metricas.md. |
 | `categorias[]` | {id, valor, n} | Categorías de frase (numeros, rodaje, fijos, no_estandar, meteo, trafico, emergencia, medico, falla, combustible, relay). |
 | `areas_de_oportunidad[]` | {prioridad, habilidad, estimulo, categoria, valor, sin_estres, texto} | Lo que se le muestra al piloto. Lenguaje: «área de oportunidad», nunca «diagnóstico». |

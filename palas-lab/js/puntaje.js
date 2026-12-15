@@ -21,6 +21,7 @@
     t = t.replace(/\bmay\s+day\b/g, "mayday").replace(/\bmaydays\b/g, "mayday").replace(/\bpanpan\b/g, "pan pan").replace(/\bpan\s*pan\b/g, "pan pan");
     t = t.replace(/\bq\s+n\s+h\b/g, "qnh").replace(/\bflight\s+levels?\b/g, "fl").replace(/\bflightlevel\b/g, "fl");
     t = t.replace(/\baero\s+mexico\b/g, "aeromexico").replace(/\baeroméxico\b/g, "aeromexico").replace(/\bviva\s+aerobus\b/g, "viva");
+    t = t.replace(/\balpha\b/g, "alfa").replace(/\bjuliet\b/g, "juliett");
     t = t.replace(/\bi\s+l\s+s\b/g, "ils").replace(/\bg\s+p\s+s\b/g, "gps");
     var toks = t.split(/\s+/).filter(Boolean), out = [];
     for (var i = 0; i < toks.length; i++) {

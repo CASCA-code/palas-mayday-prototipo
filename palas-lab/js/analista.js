@@ -15,8 +15,8 @@
   function mmss(t) { var s = Math.max(0, Math.round(t / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function r1(x) { return x == null ? "—" : Math.round(x * 10) / 10; }
 
-  var ABREV = { ruido: "Ruido", alarma: "Alarmas", saturacion: "Frec. saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión", enmienda: "Enmienda", emergencia: "Emergencia" };
-  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#5aa6c9", acento: "#6fae6b", doble_tarea: "#a978c4", presion: "#c9a86a", enmienda: "#4f7fe0", emergencia: "#b3261e" };
+  var ABREV = { ruido: "Ruido", alarma: "Alarmas", saturacion: "Frec. saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión", enmienda: "Enmienda", emergencia: "Emergencia", voz_real: "Voz real" };
+  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#5aa6c9", acento: "#6fae6b", doble_tarea: "#a978c4", presion: "#c9a86a", enmienda: "#4f7fe0", emergencia: "#b3261e", voz_real: "#2a9d8f" };
   var CANALES = [
     { id: "fc", nombre: "Pulso", color: "#c2410c" },
     { id: "cara", nombre: "Cara y ojos", color: "#7c3aed" },
@@ -610,6 +610,7 @@
     var h = '<div class="det-paso"><p><b>Reactivo ' + (p.n + 1) + "</b> · " + esc(LAB.nombres.tipo[b.tipo] || "") + "</p><p class=\"nota\">" + esc(conds) + "</p>";
     if (m.desempeno != null) h += "<p>Desempeño: <b>" + m.desempeno + "</b>" + (m.latencia_ms != null ? " · respuesta en " + (m.latencia_ms / 1000).toFixed(1) + " s" : "") + "</p>";
     if (p.r && p.r.texto) h += '<p class="nota">Dijo: ' + esc(p.r.texto) + "</p>";
+    if (p.voz_real) h += '<p class="nota">Voz real ' + esc(p.voz_real.corpus || "") + " · " + esc(p.voz_real.acento || "") + " · dificultad " + esc(p.voz_real.dificultad || "") + (p.voz_real.ppm ? " · " + p.voz_real.ppm + " palabras por minuto" : "") + (b.atc_texto ? ". El controlador dijo: " + esc(b.atc_texto) : "") + "</p>";
     if (p.enmienda) h += '<p class="nota">Enmienda de último momento: ' + esc(p.enmienda.atc) + "</p>";
     if (p.enmienda ? p.enmienda.rb : b.rb) h += '<p class="nota">Esperado: ' + esc(p.enmienda ? p.enmienda.rb : b.rb) + "</p>";
     h += hablaHTML(p);

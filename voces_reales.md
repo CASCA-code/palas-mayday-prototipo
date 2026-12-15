@@ -35,3 +35,11 @@ Fecha: 2026-12-14. Estado: **no se reemplazó el audio sintético**. Abajo, qué
 - Usar la grabación FAA L116 (vuelo 1549, 20:20–20:40 UTC) con su transcripción oficial: las páginas 1–3 son tráfico rutinario de salida (rumbos, altitudes, frecuencias) y sirven para ejercicios de escucha y colación con respuesta verificada.
 - Falta alinear los tiempos de la transcripción con el audio. El MP3 dura 20 min 30 s y parece tener silencios recortados, así que la hora UTC no cae directo en el segundo del audio. Una persona tarda unos 30 min en hacerlo, o se puede alinear con whisper en float32.
 - Fuera de una sección marcada y opcional, no usar audio de accidentes fatales ni del 11-sep.
+
+## Voz real de controladores en el prototipo (2026-12-15)
+
+Los 112 clips de `compartido/audio_real/` (ATCOSIM, UWB-ATCC, ATCO2) ya son un estímulo del laboratorio (`voz_real`, «Voz real ATC», banda verde azulada en el eje X del analista) y un modo de práctica en la app («Práctica con voz real»). El dueño decidió publicarlos en GitHub Pages; sus licencias son de investigación (UWB-ATCC CC BY-NC-SA 4.0, ATCO2 solo investigación, ATCOSIM solo uso interno de la organización), así que el prototipo muestra los créditos y no es para uso comercial.
+- Los reactivos se generan con `tools/voz_real_banco.py` (lee `manifest.json` y escribe `js/voz-real-banco.js` en el lab y en la app). El objetivo del readback sale de `readback_expected` con el indicativo al final; los indicativos de letras van en alfabeto fonético.
+- Se usan 108 de 112: los 4 con `audio_text_check: weak` quedan fuera porque su transcripción no se pudo confirmar contra el audio.
+- Puntaje: el mismo de siempre (`puntaje.js`). Sin frase en `pronunciacion-objetivos.json` no hay puntaje de pronunciación y el de inglés usa contenido, fluidez y latencia.
+

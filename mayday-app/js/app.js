@@ -4,23 +4,25 @@
    Los datos de desempeño se guardan con etiqueta de PALAS: MAYDAY no tiene datos propios de pilotos. */
 (function () {
   "use strict";
+  var VRB = ((window.MAYDAY_VOZ_REAL && window.MAYDAY_VOZ_REAL.items) || []).filter(function (i) { return !i.dudoso; }); // voz real de controladores (clips con audio dudoso fuera)
   var B = window.MAYDAY_BANCO, P = window.Puntaje, R = window.Radio, T = window.Transcribir;
   var Q = new URLSearchParams(location.search), AUTO = Q.get("auto") === "1";
   var K_PERFIL = "PALAS_CONTRATO_perfil", K_PROG = "PALAS_CONTRATO_progreso", K_DATOS = "PALAS_DATOS__practica_mayday", K_PREFS = "MAYDAY_APP_prefs";
-  var TIPOS = ["escucha", "readback", "responder", "declarar", "vocab", "pares", "pronunciar", "sombra", "falsos"];
-  var NOMBRE_TIPO = { escucha: "Escucha números", readback: "Readback", responder: "Responder a ATC", declarar: "Declarar emergencia", vocab: "Vocabulario", pares: "Pares mínimos", pronunciar: "Pronunciar", sombra: "Shadowing", falsos: "Falsos amigos" };
+  var TIPOS = ["escucha", "readback", "responder", "declarar", "vocab", "pares", "pronunciar", "sombra", "falsos", "voz_real"];
+  var NOMBRE_TIPO = { escucha: "Escucha números", readback: "Readback", responder: "Responder a ATC", declarar: "Declarar emergencia", vocab: "Vocabulario", pares: "Pares mínimos", pronunciar: "Pronunciar", sombra: "Shadowing", falsos: "Falsos amigos", voz_real: "Voz real ATC" };
   var DESC_TIPO = { escucha: "Oye la transmisión y elige el dato", readback: "Colaciona de memoria", responder: "Contesta con los datos de la tarjeta", declarar: "Declara sin suavizar el mensaje", vocab: "Frases de radio y su significado", pares: "Distingue sonidos parecidos con varias voces", pronunciar: "Di la palabra para que se entienda", sombra: "Repite pegado al audio", falsos: "Palabras que parecen español y no lo son" };
+  DESC_TIPO.voz_real = "Colaciona a controladores reales, con su acento y su prisa";
   var CONTRASTE_L1 = { num_teen_ty: "números -teen/-ty", th: "sonido th", vb: "v y b", vocal: "vocal larga y corta", final: "consonantes finales", ritmo: "acento de la palabra" };
   var FS = window.Repaso;
-  var HAB_DE = { escucha: "numeros", readback: "readback", responder: "plain_english", declarar: "emergencia", vocab: "plain_english", pares: "percepcion", pronunciar: "pronunciacion", sombra: "pronunciacion", falsos: "vocabulario" };
-  var NOMBRE_EST = { ruido: "ruido de cabina y estática", alarma: "alarmas", saturacion: "frecuencia saturada", velocidad: "habla rápida", acento: "acentos", doble_tarea: "tarea doble", presion: "presión de tiempo" };
+  var HAB_DE = { escucha: "numeros", readback: "readback", responder: "plain_english", declarar: "emergencia", vocab: "plain_english", pares: "percepcion", pronunciar: "pronunciacion", sombra: "pronunciacion", falsos: "vocabulario", voz_real: "voz_real" };
+  var NOMBRE_EST = { ruido: "ruido de cabina y estática", alarma: "alarmas", saturacion: "frecuencia saturada", velocidad: "habla rápida", acento: "acentos", doble_tarea: "tarea doble", presion: "presión de tiempo", voz_real: "voz real de controladores" };
   var ETQ_CRIT = { heading: "rumbo", altitude: "altitud", fl: "nivel de vuelo", flight_level: "nivel de vuelo", squawk: "código transpondedor", frequency: "frecuencia", qnh: "QNH", runway: "pista", speed: "velocidad", taxiway: "calle de rodaje" };
   var POR_DIA = 10;
   var ETQ_EL = { mayday: "señal MAYDAY", pan: "señal PAN PAN", estacion: "estación", callsign: "indicativo", naturaleza: "qué pasa", intencion: "qué quieres hacer", altitud: "altitud o nivel", posicion: "posición", personas: "personas a bordo", combustible: "combustible", pista: "pista", servicios: "servicios de emergencia" };
 
   var todos = [];
   B.readback.forEach(function (x) { todos.push(x.atc_texto, x.rb); }); B.atc.forEach(function (x) { todos.push(x.atc_texto, x.rb); });
-  B.declarar.forEach(function (x) { todos.push(x.rb); }); B.vocab.forEach(function (x) { todos.push(x.en); });
+  B.declarar.forEach(function (x) { todos.push(x.rb); }); B.vocab.forEach(function (x) { todos.push(x.en); }); VRB.forEach(function (x) { todos.push(x.rb, x.atc_texto); });
   window.MAYDAY_LEXICO = P.buildLexicon(todos);
 
   function leerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -78,6 +80,10 @@
     if (tipo === "declarar") return B.declarar;
     if (tipo === "sombra") return window.MAYDAY_PRON ? window.MAYDAY_PRON.sombra : [];
     if (tipo === "pares" || tipo === "pronunciar") return window.MAYDAY_PRON ? window.MAYDAY_PRON.pares : [];
+    if (tipo === "voz_real") { // el nivel elige la dificultad del clip: 1 fáciles y medios, 2 medios, 3 o más difíciles y medios
+      var nv = prefs.niveles.voz_real || 2, ok = nv >= 3 ? ["hard", "medium"] : (nv === 2 ? ["medium"] : ["easy", "medium"]);
+      return VRB.filter(function (x) { return ok.indexOf(x.dificultad) >= 0; });
+    }
     if (tipo === "falsos") return window.MAYDAY_PRON && window.MAYDAY_PRON.falsos ? window.MAYDAY_PRON.falsos : [];
     return B.vocab;
   }
@@ -143,11 +149,12 @@
     if (tipo === "vocab") { c.rapido = false; c.cortes = false; c.saturacion = false; c.acento = false; }
     if (tipo === "pares" || tipo === "pronunciar" || tipo === "sombra" || tipo === "falsos") { c = { estatica: 0, acento: false, rapido: false, cortes: false, cabina: 0, alarma: false, saturacion: false, presion: false, narrow: false }; }
     if (tipo === "declarar") { c.rapido = false; c.cortes = false; c.saturacion = false; c.acento = false; c.estatica = 0; }
+    if (tipo === "voz_real") { c = { estatica: nivel >= 4 ? 0.1 : 0, acento: false, rapido: nivel >= 5, cortes: false, cabina: nivel >= 5 ? 1 : 0, alarma: false, saturacion: false, presion: nivel >= 5, narrow: false, voz_real: true }; }
     return c;
   }
   function aplicados(c) {
     var a = []; if (c.cabina || c.estatica >= 0.12 || c.cortes) a.push("ruido"); if (c.alarma) a.push("alarma"); if (c.saturacion) a.push("saturacion");
-    if (c.rapido) a.push("velocidad"); if (c.acento) a.push("acento"); if (c.presion) a.push("presion"); return a;
+    if (c.rapido) a.push("velocidad"); if (c.acento) a.push("acento"); if (c.presion) a.push("presion"); if (c.voz_real) a.push("voz_real"); return a;
   }
   function textoCond(c) { var a = aplicados(c).map(function (x) { return NOMBRE_EST[x]; }); return a.length ? "Con " + a.join(", ") + "." : "Audio limpio, sin ruido."; }
 
@@ -213,6 +220,7 @@
     if (p.tipo === "falsos") { var v3 = (S && S.cur && S.cur.voz) || "us1"; return it.audio[v3] || it.audio.us1; }
     if (p.tipo === "sombra") { var v2 = (S && S.cur && S.cur.voz) || "us1"; return it.audio[v2] || it.audio.us1; }
     if (p.tipo === "vocab") return it.audio;
+    if (p.tipo === "voz_real") return it.audio_real;
     if (!it.audio) return null;
     var u = p.cond.acento && it.audio.acc ? it.audio.acc : it.audio.us;
     return p.cond.rapido ? u.replace(/\.mp3$/, "_fast.mp3") : u;
@@ -230,15 +238,29 @@
   }
   function mezclar(a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); }
 
-  async function empezar() {
+  /* Práctica con voz real: 8 transmisiones reales de controladores, a la dificultad de tu nivel en «Voz real ATC». */
+  function armarPlanVozReal() {
+    var usados = {}, out = [], nivel = prefs.niveles.voz_real || 2;
+    for (var k = 0; k < 8; k++) {
+      var el = elegirItem("voz_real", null, usados);
+      if (!el || !el.it) break;
+      var p = { tipo: "voz_real", categoria: null, estimulo: "voz_real", item: el.it, repaso: el.repaso, nivel: nivel };
+      p.cond = condiciones("voz_real", nivel, null);
+      out.push(p);
+    }
+    return out;
+  }
+  function empezarVozReal() { var pl = armarPlanVozReal(); if (pl.length) return empezar(pl); }
+  async function empezar(planElegido) {
+    var pl = Array.isArray(planElegido) ? planElegido : plan;
     if (window.PalasCuentaUI && !AUTO) await PalasCuentaUI.pedirConsentimiento("mayday-app");
     S_inicio_id = "m-" + Date.now().toString(36);
     R.init();
     prefs.transcripcion = AUTO ? "escribir" : $("#h-trans").value; guardar();
     if (prefs.transcripcion === "auto") T.elegirAuto(); else if (prefs.transcripcion === "whisper-atc") { T.modo = "whisper"; T.modeloWhisper = "jlvdoorn/whisper-tiny.en-atco2-asr"; } else T.modo = prefs.transcripcion;
     if (T.modo === "whisper" && !T.whisperListo) { $("#h-msg").textContent = "Cargando Whisper (unos 43 MB la primera vez)…"; T.cargarWhisper().catch(function () { T.modo = "escribir"; }); }
-    S = { plan: plan, k: 0, resultados: [], inicio: new Date().toISOString(), banderas: [] };
-    R.preload(plan.map(urlAudio).filter(Boolean));
+    S = { plan: pl, k: 0, modo: Array.isArray(planElegido) ? "voz_real" : "hoy", resultados: [], inicio: new Date().toISOString(), banderas: [] };
+    R.preload(pl.map(urlAudio).filter(Boolean));
     paso();
   }
   function paso() {
@@ -303,6 +325,12 @@
       $("#e-titulo").textContent = "Dilo en inglés de radio";
       $("#e-instr").textContent = "Di la frase en inglés. Si no te sale, escúchala y repítela.";
       $("#e-tarjeta").hidden = false; $("#e-tarjeta").textContent = it.es; voz = true;
+    } else if (p.tipo === "voz_real") {
+      $("#e-titulo").textContent = "Haz el readback de una transmisión real";
+      $("#e-instr").textContent = "Escucha al controlador de verdad y colaciona: datos críticos y el indicativo al final. Puedes escuchar otra vez.";
+      if (p.nivel <= 2) { $("#e-tarjeta").hidden = false; $("#e-tarjeta").textContent = "Tu indicativo: " + it.cs + (String(it.crit[0].valor).toLowerCase() !== it.cs.toLowerCase() ? " (" + it.crit[0].valor + ")" : ""); }
+      $("#e-cond").textContent = textoCond(p.cond) + " Controlador: " + it.acento + ".";
+      voz = true;
     } else if (p.tipo === "readback") {
       $("#e-titulo").textContent = it.modo === "repetir" ? "Repite la transmisión" : "Haz el readback";
       $("#e-instr").textContent = it.modo === "repetir" ? "Escucha y repite lo esencial, con tu indicativo." : "Escucha la autorización y colaciónala: datos críticos y tu indicativo al final.";
@@ -387,6 +415,7 @@
   // ------------------------------------------------------------ calificar
   function itemPuntaje(p) {
     var it = p.item;
+    if (p.tipo === "voz_real") return { tipo: "R", rb: it.rb, crit: it.crit };
     if (p.tipo === "readback") return { tipo: "R", modo: it.modo, rb: it.rb_expected || it.rb, crit: it.crit };
     if (p.tipo === "responder") return { tipo: "A", rb: it.rb, el: it.el };
     if (p.tipo === "declarar") return { tipo: "D", rb: it.rb, el: it.el, tipo_e: it.tipo_e };
@@ -433,6 +462,7 @@
         if (M.titubeos >= 3) tips.push("Muchas muletillas o pausas largas. Piensa el mensaje antes de apretar el botón.");
         if (tips.length) html += "<div>" + tips.map(esc).join("<br>") + "</div>";
         html += '<div class="ref">Lo esperado: ' + esc(itemPuntaje(p).rb) + (texto ? "<br>Lo que entendí: " + esc(texto) : "") + "</div>";
+        if (p.tipo === "voz_real") html += '<div class="ref">El controlador dijo: ' + esc(it.atc_texto) + "<br>" + esc(it.corpus) + (it.real_traffic ? ", tráfico real" : ", simulación con controladores reales") + ".</div>";
       }
     }
     var a = { fecha: new Date().toISOString(), dia: hoyISO(), tipo: p.tipo, item: it.id, habilidad: HAB_DE[p.tipo], categoria: p.categoria, estimulo_objetivo: p.estimulo,
@@ -487,7 +517,7 @@
      se pide al laboratorio subir ese estímulo. Si promedian < 50, se avisa que sigue siendo área de oportunidad. */
   function banderas() {
     var out = [];
-    ["ruido", "alarma", "saturacion", "velocidad", "acento", "presion"].forEach(function (e) {
+    ["ruido", "alarma", "saturacion", "velocidad", "acento", "presion", "voz_real"].forEach(function (e) {
       var con = datos.intentos.filter(function (a) { return a.nivel >= 3 && a.estimulos_aplicados.indexOf(e) >= 0; });
       var marca = datos.banderas_marca[e] || 0;
       if (con.length - marca < 5) return;
@@ -504,7 +534,7 @@
 
   function construirProgreso(bs) {
     var porTipo = TIPOS.map(function (t) { var a = datos.intentos.filter(function (x) { return x.tipo === t; }); return { tipo: t, habilidad: HAB_DE[t], intentos: a.length, promedio: prom(a.map(function (x) { return x.puntaje; })), promedio_ultimos_5: prom(a.slice(-5).map(function (x) { return x.puntaje; })), nivel_actual: prefs.niveles[t] }; });
-    var porEst = ["ruido", "alarma", "saturacion", "velocidad", "acento", "presion"].map(function (e) { var a = datos.intentos.filter(function (x) { return x.estimulos_aplicados.indexOf(e) >= 0; }); return { estimulo: e, intentos: a.length, promedio: prom(a.map(function (x) { return x.puntaje; })), nivel_max: a.length ? Math.max.apply(null, a.map(function (x) { return x.nivel; })) : null }; });
+    var porEst = ["ruido", "alarma", "saturacion", "velocidad", "acento", "presion", "voz_real"].map(function (e) { var a = datos.intentos.filter(function (x) { return x.estimulos_aplicados.indexOf(e) >= 0; }); return { estimulo: e, intentos: a.length, promedio: prom(a.map(function (x) { return x.puntaje; })), nivel_max: a.length ? Math.max.apply(null, a.map(function (x) { return x.nivel; })) : null }; });
     var ds = datos.dias.slice().sort();
     return { contrato: "palas.progreso_mayday.v1", id: "pm-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), propietario_datos: "PALAS", etiqueta: datos.etiqueta,
       generado_por: "MAYDAY app 0.1", fecha: new Date().toISOString(), piloto: { id: perfil && perfil.piloto ? perfil.piloto.id : null }, perfil_origen: perfil ? perfil.id : null,
@@ -539,7 +569,8 @@
   }
 
   // ------------------------------------------------------------ eventos
-  $("#h-empezar").addEventListener("click", empezar);
+  $("#h-empezar").addEventListener("click", function () { empezar(); });
+  $("#h-voz-real").addEventListener("click", empezarVozReal);
   $("#h-ajustes").addEventListener("click", function () { var d = $("#h-ajustes-caja"); d.open = !d.open; if (d.open) d.scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("#e-play").addEventListener("click", escuchar);
   $("#e-mic").addEventListener("click", microfono);
@@ -586,7 +617,7 @@
       };
     });
   }
-  window.MAYDAY_APP = { datos: datos, prefs: prefs, plan: function () { return plan; }, empezar: empezar, construirProgreso: construirProgreso };
+  window.MAYDAY_APP = { datos: datos, prefs: prefs, plan: function () { return plan; }, sesion: function () { return S; }, empezar: empezar, construirProgreso: construirProgreso };
   if (AUTO && Q.get("go") === "1") setTimeout(empezar, 300);
 
   /* lab5: ciclo automático con el laboratorio por la sala (?sala=). Perfil del laboratorio -> práctica; avance -> laboratorio. */

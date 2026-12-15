@@ -20,7 +20,7 @@
 <section id="inicio" class="pantalla">
   <p class="espera-p" id="p-espera">Esperando al analista</p>
   <h1>Sesión de laboratorio</h1>
-  <p class="lead">El sistema conduce la sesión solo. Vas a oír instrucciones de ATC con ruido, alarmas, frecuencia saturada, acentos y prisa. Contesta por voz en inglés, como en el radio.</p>
+  <p class="lead">El sistema conduce la sesión solo. Vas a oír instrucciones de ATC con ruido, alarmas, frecuencia saturada, acentos, voces reales de controladores y prisa. Contesta por voz en inglés, como en el radio.</p>
   <ul class="pasos">
     <li>Usa audífonos con micrófono. Sin audífonos, el ruido entra al micrófono.</li>
     <li>Busca un lugar donde puedas hablar fuerte.</li>
@@ -48,6 +48,7 @@
   <button id="i-empezar" class="pri">Empezar sesión</button>
   <p class="aviso" id="p-demo" hidden>Sesión de ejemplo: las respuestas se simulan y no hay una persona real.</p>
   <p class="msg" id="i-msg" role="status"></p>
+  <p class="creditos">Voces reales de controladores: ATCOSIM (TU Graz y EUROCONTROL), UWB-ATCC (Univ. of West Bohemia, licencia CC BY-NC-SA 4.0) y ATCO2 test set (proyecto ATCO2). Solo para prototipo e investigación, sin uso comercial.</p>
 </section>
 
 <section id="sesion" class="pantalla sesion-p" hidden>
@@ -84,6 +85,7 @@
 
 <script src="../compartido/habla.js"></script>
 <script src="js/banco.js"></script>
+<script src="js/voz-real-banco.js"></script>
 <script src="js/puntaje.js"></script>
 <script src="js/radio.js"></script>
 <script src="js/transcribir.js"></script>
