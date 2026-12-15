@@ -22,7 +22,7 @@
     { id: "cara", nombre: "Cara y ojos", color: "#7c3aed" },
     { id: "voz", nombre: "Voz", color: "#b8860b" },
     { id: "eda", nombre: "Sudoración", color: "#0f766e" },
-    { id: "idioma", nombre: "Idioma (invertido)", color: "#2563eb" }
+    { id: "idioma", nombre: "Inglés (respuestas)", color: "#2563eb" }
   ];
   var PESOS_INI = { fc: 20, cara: 15, voz: 20, eda: 20, idioma: 25 };
   var TAU_INI = 4; // s, constante de tiempo del suavizado EMA
@@ -36,7 +36,7 @@
     rep: null, perfil: null, terminada: false, ejemploCargado: false,
     visibles: { fusion: true, fc: true, cara: true, voz: true, eda: true, idioma: true },
     simSensores: false,
-    puntos: [], seleccion: null, participanteVisto: 0
+    puntos: [], seleccion: null, participanteVisto: 0, micro: [], permiso: null
   };
   var cfg = cargarCfg();
   function cargarCfg() {
@@ -56,7 +56,25 @@
     if (!m.tipo || m.tipo.indexOf("p_") !== 0) return;
     A.participanteVisto = Date.now();
     luzPart();
-    if (m.tipo === "p_hola" || m.tipo === "p_latido") return;
+    if (m.tipo === "p_permiso") { A.permiso = d; pintarPermiso(); return; }
+    if (m.tipo === "p_sensor") {
+      // rasgos calculados en el equipo del piloto (solo números)
+      if (!A.sesion || A.terminada || A.ejemploCargado || !d.m) return;
+      A.remotoSensores = true;
+      if (d.canal === "cara" && d.m.tension != null) {
+        A.sensores.cara.push({ unix: d.m.unix, tension: d.m.tension, parpadeos_min: d.m.parpadeos_min, mirada: d.m.mirada, micro_min: d.m.micro_min, fps: d.m.fps });
+        (d.m.micro_nuevos || []).forEach(function (e) { if (!A.micro.some(function (x) { return x.unix === e.unix && x.au === e.au; })) A.micro.push(e); });
+        if (d.m.fps) A.fps = d.m.fps;
+      }
+      if (d.canal === "rppg" && d.m.hr) A.sensores.rppg.push({ unix: d.m.unix, hr: d.m.hr, calidad: d.m.calidad });
+      pintarLuces(); programar();
+      return;
+    }
+    if (m.tipo === "p_hola" || m.tipo === "p_latido") {
+      // si el analista ya mandó iniciar y el participante sigue en inicio, se repite la orden (la sala pudo conectar tarde)
+      if (A.ordenInicio && (!d.estado || d.estado === "inicio") && !A.sesion) E.enviar("a_iniciar", A.ordenInicio);
+      return;
+    }
     if (m.tipo === "p_sesion_inicio") {
       nuevaSesion(d);
       return;
@@ -85,7 +103,7 @@
   function nuevaSesion(d) {
     A.sesion = d.sesion; A.inicio_unix_ms = d.inicio_unix_ms; A.demo = !!d.demo; A.alias = d.alias || "";
     A.pasos = []; A.eventos = []; A.voces = {}; A.marcas = []; A.tAhora = 0; A.rep = null; A.perfil = null; A.terminada = false; A.ejemploCargado = false;
-    A.sensores = { fc: [], rppg: [], cara: [], eda: [] }; A.seleccion = null;
+    A.sensores = { fc: [], rppg: [], cara: [], eda: [] }; A.seleccion = null; A.micro = [];
     A.estado = "en curso"; A.config = d.config;
     $("#a-demo").hidden = !A.demo;
     $("#a-sesion").textContent = "En curso" + (A.alias ? " · " + A.alias : "");
@@ -134,7 +152,9 @@
     if (!A.sesion || A.terminada || A.ejemploCargado) return;
     if (canal === "fc" && m.hr) A.sensores.fc.push({ unix: m.unix, hr: m.hr, rr: m.rr });
     if (canal === "rppg" && m.hr) A.sensores.rppg.push({ unix: m.unix, hr: m.hr, calidad: m.calidad });
-    if (canal === "cara" && m.tension != null) A.sensores.cara.push({ unix: m.unix, tension: m.tension, parpadeos_min: m.parpadeos_min, mirada: m.mirada });
+    if (canal === "cara" && m.tension != null) A.sensores.cara.push({ unix: m.unix, tension: m.tension, parpadeos_min: m.parpadeos_min, mirada: m.mirada, micro_min: m.micro_min, fps: m.fps });
+        (m.micro_nuevos || []).forEach(function (e) { A.micro.push(e); });
+        if (m.fps && m.fps !== A.fps) { A.fps = m.fps; pintarPermiso(); }
     if (canal === "eda") { }
     programar();
   });
@@ -242,7 +262,7 @@
     S.fc = fcSrc.map(function (m, i) { return { t: m.t, v: eFc[i], crudo: m.v }; });
     S.fc_fuente = A.sensores.fc.length ? "banda" : ((A.sensores.rppg || []).length ? "cámara" : (fcSrc.length ? "ejemplo" : null));
     // cara
-    var ca = A.sensores.cara.map(function (m) { return { t: tSesion(m.unix), v: m.tension, parp: m.parpadeos_min, mir: m.mirada }; });
+    var ca = A.sensores.cara.map(function (m) { return { t: tSesion(m.unix), v: m.tension, parp: m.parpadeos_min, mir: m.mirada, micro: m.micro_min }; });
     if ((A.ejemploCargado || A.simSensores) && A.sesionObj && A.sesionObj.senales) ca = (A.sesionObj.senales.cara || []).map(function (m) { return { t: m.t, v: m.tension }; });
     ca = ca.filter(function (m) { return m.t != null && m.v != null; });
     var baseCa = ca.filter(function (m) { return m.t <= fb; }).map(function (m) { return m.v; });
@@ -251,7 +271,10 @@
     // parpadeo y mirada, si MediaPipe los dio: cada uno con su propio z contra la base; el canal es el promedio de lo disponible
     var ePa = escalar(ca.map(function (m) { return m.parp; }), baseDe(ca.map(function (m) { return { t: m.t, v: m.parp }; }), fb, 3, 10), 1);
     var eMi = escalar(ca.map(function (m) { return m.mir; }), baseDe(ca.map(function (m) { return { t: m.t, v: m.mir }; }), fb, 3, 10), 1);
-    S.cara = ca.map(function (m, i) { var vs = [eCa[i], ePa[i], eMi[i]].filter(function (v) { return v != null; }); return { t: m.t, v: vs.length ? mean(vs) : null, crudo: m.v }; });
+    // micro-movimientos por minuto, con su propio z contra la base
+    var eMc = escalar(ca.map(function (m) { return m.micro; }), baseDe(ca.map(function (m) { return { t: m.t, v: m.micro }; }), fb, 3, 10), 1);
+    // cara = promedio de: tensión (AU), parpadeo, mirada, y tasa de micro-movimientos (lo que haya)
+    S.cara = ca.map(function (m, i) { var vs = [eCa[i], ePa[i], eMi[i], eMc[i]].filter(function (v) { return v != null; }); return { t: m.t, v: vs.length ? mean(vs) : null, crudo: m.v }; });
     // eda
     S.eda = []; S.scr = [];
     var edaM = A.ejemploCargado && A.sesionObj ? (A.sesionObj.eda_muestras || []) : SN.estado.eda.muestras.map(function (m) { return { t: tSesion(m.unix), us: m.us }; }).filter(function (m) { return m.t != null; });
@@ -386,6 +409,7 @@
     dibujarRanking(F);
     dibujarPuntos();
     dibujarAreas();
+    pintarMicro();
   }
   var pendiente = false;
   function programar() { if (pendiente) return; pendiente = true; setTimeout(function () { pendiente = false; dibujar(); }, 250); }
@@ -433,6 +457,7 @@
   }
 
   var TAU_VISTA = 6; // s
+  var NOMBRE_AU = { AU4: "ceño", AU1: "cejas arriba al centro", AU7: "párpados tensos", AU23_24: "labios apretados", mandibula: "mandíbula apretada", comisuras: "comisuras", AU9: "nariz arrugada" };
   function suavizarVista(serie, tau) {
     var al = 1 - Math.exp(-1 / tau), out = serie.map(function (p) { return { t: p.t, v: p.v }; }), prev = null;
     for (var i = 0; i < out.length; i++) { if (out[i].v == null) continue; prev = prev == null ? out[i].v : prev + al * (out[i].v - prev); out[i].v = prev; }
@@ -458,6 +483,15 @@
       var d = lineaContinua(suave, L, R, base, H, 3000);
       if (d) o.push('<path d="' + d + '" class="cof" stroke="' + c.color + '"/>');
     });
+    // micro-movimientos: marcas pequeñas sobre la línea de cara
+    if (A.visibles.cara && A.micro && A.micro.length) {
+      var scC = serieCanal(S, "cara");
+      A.micro.forEach(function (e) {
+        var t = tSesion(e.unix); if (t == null || t < 0) return;
+        var v = enT(scC.s, t, false); var y = v == null ? base - 4 : base - H * v / 100;
+        o.push('<line class="micro" x1="' + xDe(t, L, R).toFixed(1) + '" x2="' + xDe(t, L, R).toFixed(1) + '" y1="' + (y - 5).toFixed(1) + '" y2="' + (y + 5).toFixed(1) + '"><title>' + esc(mmss(t) + " · micro-movimiento " + (NOMBRE_AU[e.au] || e.au) + " · " + e.dur_ms + " ms") + "</title></line>");
+      });
+    }
     // índice fusionado: línea gruesa
     if (A.visibles.fusion) o.push('<path d="' + lineaContinua(F, L, R, base, H, 3000) + '" class="fusion-l"/>');
     if (!A.terminada && A.sesion) o.push('<line x1="' + xDe(A.tAhora, L, R).toFixed(1) + '" x2="' + xDe(A.tAhora, L, R).toFixed(1) + '" y1="' + top + '" y2="' + base + '" class="ahora"/>');
@@ -480,7 +514,7 @@
     }));
     $("#a-leyenda").innerHTML = items.map(function (c) {
       var on = A.visibles[c.id];
-      return '<button type="button" class="lg' + (on ? "" : " off") + (c.sin ? " sin" : "") + '" data-linea="' + c.id + '" aria-pressed="' + on + '"><i style="background:' + c.color + (c.gruesa ? ";height:3px" : "") + '"></i>' + esc(c.nombre) + (c.sin ? " <small>sin dato</small>" : "") + "</button>";
+      return '<button type="button" class="lg' + (on ? "" : " off") + (c.sin ? " sin" : "") + '" data-linea="' + c.id + '" aria-pressed="' + on + '"' + (c.id === "idioma" ? ' title="Se califica después de cada respuesta: comprensión, readback, estructura y pronunciación, a partir de la transcripción de la voz del piloto."' : "") + '><i style="background:' + c.color + (c.gruesa ? ";height:3px" : "") + '"></i>' + esc(c.nombre) + (c.sin ? " <small>sin dato</small>" : "") + "</button>";
     }).join("") + '<span class="lg-nota"><i class="m-banda"></i>Estímulo</span><span class="lg-nota"><i class="m-punto"></i>Punto crítico</span>';
   }
   document.addEventListener("click", function (e) {
@@ -538,6 +572,14 @@
     }).join("") : '<tr><td colspan="4" class="nota">Sin puntos críticos todavía.</td></tr>') + "</tbody>";
   }
 
+  function pintarMicro() {
+    var e = $("#a-micro"); if (!e) return;
+    var ms = (A.micro || []).slice().sort(function (a, b) { return a.unix - b.unix; });
+    if (!ms.length) { e.innerHTML = "<p>Micro-movimientos de la cara: ninguno detectado todavía.</p>"; return; }
+    var porAU = {}; ms.forEach(function (x) { porAU[x.au] = (porAU[x.au] || 0) + 1; });
+    e.innerHTML = "<p>Micro-movimientos de la cara: <b>" + ms.length + "</b> (" + Object.keys(porAU).map(function (k) { return esc(NOMBRE_AU[k] || k) + " " + porAU[k]; }).join(", ") + ")" + (A.fps ? " · cámara a " + A.fps + " cuadros/s" : "") + "</p>" +
+      '<div class="tabla-caja"><table class="tabla"><thead><tr><th>Tiempo</th><th>Tipo</th><th>Duración</th></tr></thead><tbody>' + ms.slice(-40).map(function (x) { var t = tSesion(x.unix); return "<tr><td>" + (t == null ? "—" : mmss(t)) + "</td><td>" + esc(NOMBRE_AU[x.au] || x.au) + "</td><td>" + x.dur_ms + " ms</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
   function dibujarAreas() {
     var ar = A.perfil ? A.perfil.areas_de_oportunidad || [] : [];
     $("#a-areas").innerHTML = ar.length ? ar.map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") : '<li class="nota">' + (A.terminada ? "No se ve una caída clara con estos datos." : "Aparecen al terminar la sesión.") + "</li>";
@@ -607,6 +649,7 @@
   // ------------------------------------------------------------------ controles
   $("#a-iniciar").onclick = function () {
     var orden = { alias: $("#a-alias").value.trim(), duracion_min: +$("#a-dur").value, demo: $("#a-demo-chk").checked };
+    A.ordenInicio = orden; setTimeout(function () { A.ordenInicio = null; }, 20000);
     if (!A.participanteVisto || Date.now() - A.participanteVisto > 15000) msg("No veo la pantalla del participante. Ábrela con «Abrir pantalla del participante» y vuelve a iniciar.");
     E.enviar("a_iniciar", orden);
     msg($("#a-msg").textContent || "Orden de inicio enviada al participante.");
@@ -720,6 +763,23 @@
     '<li>τ = ' + cfg.tau_s + ' s de inicio. La línea gruesa es Î.</li>' +
     '<li>Latencia: la sudoración (SCR) y el pulso responden 1 a 5 s después del estímulo. Por eso el ranking y los SCR ligados a un estímulo miran desde el inicio del estímulo hasta su fin más ' + cfg.latencia_s + ' s. La línea en vivo no se adelanta: muestra la respuesta cuando ocurre.</li>' +
     '<li>Pesos no calibrados.</li></ul>';
+
+  function pintarPermiso() {
+    var e = $("#a-permiso"); if (!e) return;
+    var p = A.permiso, t = "";
+    if (p) {
+      if (p.camara === "sin permiso") t = "Sin cámara: el piloto no dio permiso";
+      else if (p.camara === "no disponible") t = "Sin cámara: no disponible en el equipo del piloto";
+      if (p.microfono === "sin permiso") t += (t ? " · " : "") + "Sin micrófono: el piloto no dio permiso";
+      if (p.fps) { }
+    }
+    if (A.fps) t += (t ? " · " : "") + "Cámara a " + A.fps + " cuadros/s" + (A.fps < 45 ? " (a 30 cuadros/s cuesta ver movimientos de menos de 100 ms)" : "");
+    e.textContent = t; e.hidden = !t;
+  }
+  if (Q.get("sala")) {
+    $("#a-sala").value = Q.get("sala");
+    E.conectarRemoto(Q.get("sala"), function (st) { $("#a-sala-msg").textContent = "Sala " + Q.get("sala") + ": " + st; if (st === "conectado") E.enviar("a_hola", {}); });
+  }
 
   // recuperar la última sesión terminada si el analista se abre tarde
   var ult = E.ultimo("participante");

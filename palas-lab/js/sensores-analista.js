@@ -39,6 +39,7 @@
   var MP_VER = "0.10.21";
   var video = null, lm = null, timer = null, verde = [], ultimoPulso = 0;
   var ojoCerrado = false, parpadeos = [], parpadeosInicio = 0;
+  var corriendo = false, ultimoCuadro = -1, cuadrosT = [];
   var TENSION = ["browDownLeft", "browDownRight", "mouthPressLeft", "mouthPressRight", "eyeSquintLeft", "eyeSquintRight", "mouthFrownLeft", "mouthFrownRight"];
   var EXPRESION = { browDownLeft: "ceño", browDownRight: "ceño", mouthPressLeft: "labios apretados", mouthPressRight: "labios apretados", eyeSquintLeft: "ojos entrecerrados", eyeSquintRight: "ojos entrecerrados", mouthSmileLeft: "sonrisa", mouthSmileRight: "sonrisa", jawOpen: "boca abierta", browInnerUp: "cejas arriba" };
 
@@ -46,23 +47,98 @@
     video = videoEl;
     try {
       S.cara.estado = "conectando"; avisar("cara");
-      var stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240, facingMode: "user" }, audio: false });
-      video.srcObject = stream; await video.play();
+      var stream = videoEl.srcObject && videoEl.srcObject.getVideoTracks && videoEl.srcObject.getVideoTracks().length ? videoEl.srcObject
+        : await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 120 }, facingMode: "user" }, audio: false });
+      // pide la mayor tasa de cuadros que dé la cámara (si acepta más de 30, se usa)
+      try {
+        var tr = stream.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : null;
+        if (cap && cap.frameRate && cap.frameRate.max) await tr.applyConstraints({ frameRate: { ideal: cap.frameRate.max } });
+        var st = tr.getSettings ? tr.getSettings() : {};
+        S.cara.fps_camara = st.frameRate ? Math.round(st.frameRate) : null;
+      } catch (e) { }
+      if (video.srcObject !== stream) video.srcObject = stream;
+      await video.play();
       var vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VER + "/vision_bundle.mjs");
       var files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VER + "/wasm");
-      lm = await vision.FaceLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate: "GPU" },
-        outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1
-      });
+      var modelo = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+      try {
+        lm = await vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: modelo, delegate: "GPU" }, outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1 });
+        S.cara.motor = "GPU";
+      } catch (eG) {
+        lm = await vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: modelo, delegate: "CPU" }, outputFaceBlendshapes: true, runningMode: "VIDEO", numFaces: 1 });
+        S.cara.motor = "CPU";
+      }
       S.cara.estado = "conectado"; S.rppg.estado = "conectado"; avisar("cara");
-      timer = setInterval(cuadro, 1000 / 15);
+      ultimoCuadro = -1; corriendo = true;
+      // un análisis por cuadro nuevo de la cámara (a la tasa completa), con requestVideoFrameCallback si existe
+      if (video.requestVideoFrameCallback) {
+        var paso = function () { if (!corriendo) return; cuadro(); video.requestVideoFrameCallback(paso); };
+        video.requestVideoFrameCallback(paso);
+      } else {
+        var bucle = function () { if (!corriendo) return; cuadro(); timer = requestAnimationFrame(bucle); };
+        timer = requestAnimationFrame(bucle);
+      }
     } catch (e) { S.cara.estado = "apagado"; S.rppg.estado = "apagado"; avisar("cara", { error: String(e.message || e) }); }
   }
-  function detenerCara() { clearInterval(timer); if (video && video.srcObject) video.srcObject.getTracks().forEach(function (t) { t.stop(); }); S.cara.estado = "apagado"; S.rppg.estado = "apagado"; avisar("cara"); }
+  function detenerCara() { corriendo = false; cancelAnimationFrame(timer); if (video && video.srcObject) video.srcObject.getTracks().forEach(function (t) { t.stop(); }); S.cara.estado = "apagado"; S.rppg.estado = "apagado"; avisar("cara"); }
 
   var lienzo = document.createElement("canvas"), cx = lienzo.getContext("2d", { willReadFrequently: true });
+
+  /* Micro-movimientos faciales a partir de los 52 blendshapes, cuadro por cuadro.
+     Proxies de unidades de acción (AU): */
+  var AU = {
+    AU4: { nombre: "ceño (bajar cejas)", f: function (b) { return ((b.browDownLeft || 0) + (b.browDownRight || 0)) / 2; } },
+    AU1: { nombre: "cejas arriba al centro", f: function (b) { return b.browInnerUp || 0; } },
+    AU7: { nombre: "párpados tensos", f: function (b) { return ((b.eyeSquintLeft || 0) + (b.eyeSquintRight || 0)) / 2; } },
+    AU23_24: { nombre: "labios apretados", f: function (b) { return Math.max(((b.mouthPressLeft || 0) + (b.mouthPressRight || 0)) / 2, ((b.mouthShrugUpper || 0) + (b.mouthShrugLower || 0)) / 2); } },
+    mandibula: { nombre: "mandíbula apretada", f: function (b) { return Math.max(b.mouthClose || 0, b.jawForward || 0) * (1 - (b.jawOpen || 0)); } },
+    comisuras: { nombre: "comisuras hacia abajo o estiradas", f: function (b) { return Math.max(((b.mouthFrownLeft || 0) + (b.mouthFrownRight || 0)) / 2, ((b.mouthStretchLeft || 0) + (b.mouthStretchRight || 0)) / 2); } },
+    AU9: { nombre: "nariz arrugada", f: function (b) { return ((b.noseSneerLeft || 0) + (b.noseSneerRight || 0)) / 2; } }
+  };
+  var K_VEL = 3;            // velocidad de inicio > K_VEL · desviación de la velocidad en la línea base
+  var MICRO_MIN = 40, MICRO_MAX = 500; // ms
+  var micro = {};           // por AU: estado del detector
+  var eventosMicro = [];    // eventos detectados {unix, au, dur_ms, amp}
+  var baseVel = {};         // desviación de la velocidad en reposo por AU, estimada al inicio (primeros 20 s con cara)
+  var inicioMicro = 0, parpadeoIni = 0, parpadeoDur = [], miradaPrev = null, cambiosMirada = [];
+  Object.keys(AU).forEach(function (k) { micro[k] = { prev: null, tPrev: 0, estado: "reposo", tOn: 0, base: 0, pico: 0, vel: [] }; });
+
+  function sdArr(a) { if (a.length < 3) return null; var m = a.reduce(function (x, y) { return x + y; }, 0) / a.length; return Math.sqrt(a.reduce(function (x, y) { return x + (y - m) * (y - m); }, 0) / (a.length - 1)); }
+
+  function detectarMicro(bs, ahora, parp) {
+    if (!inicioMicro) inicioMicro = ahora;
+    var nuevos = [];
+    if (parp > 0.5) return nuevos; // durante un parpadeo los blendshapes de ojos y cejas se mueven: no cuenta
+    Object.keys(AU).forEach(function (k) {
+      var st = micro[k], x = AU[k].f(bs);
+      if (st.prev == null) { st.prev = x; st.tPrev = ahora; st.base = x; return; }
+      var dt = ahora - st.tPrev; if (dt <= 0) return;
+      var v = (x - st.prev) / dt * 1000; // por segundo
+      st.prev = x; st.tPrev = ahora;
+      if (st.estado === "reposo") st.base += 0.02 * (x - st.base); // línea base lenta
+      if (ahora - inicioMicro < 20000) { st.vel.push(Math.abs(v)); if (st.vel.length > 600) st.vel.shift(); baseVel[k] = sdArr(st.vel); }
+      var sd = baseVel[k] || sdArr(st.vel) || 0.05;
+      var umbral = Math.max(K_VEL * sd, 0.15);
+      if (st.estado === "reposo") {
+        if (v > umbral && x > st.base + 0.03) { st.estado = "subiendo"; st.tOn = ahora - dt; st.pico = x; st.baseOn = st.base; }
+      } else {
+        st.pico = Math.max(st.pico, x);
+        var dur = ahora - st.tOn;
+        var volvio = x <= st.baseOn + 0.3 * (st.pico - st.baseOn);
+        if (volvio) {
+          if (dur >= MICRO_MIN && dur <= MICRO_MAX && st.pico - st.baseOn >= 0.04) { var ev = { unix: Math.round(st.tOn), au: k, dur_ms: Math.round(dur), amp: Math.round((st.pico - st.baseOn) * 1000) / 1000 }; eventosMicro.push(ev); nuevos.push(ev); }
+          st.estado = "reposo";
+        } else if (dur > MICRO_MAX + 1500) { st.estado = "reposo"; } // expresión sostenida: no es micro-movimiento
+        else if (dur > MICRO_MAX && volvio === false && v < -umbral) { /* bajando, esperar */ }
+      }
+    });
+    return nuevos;
+  }
+
   function cuadro() {
     if (!lm || !video || video.readyState < 2) return;
+    if (video.currentTime === ultimoCuadro) return; // mismo cuadro: no repetir
+    ultimoCuadro = video.currentTime;
     var res;
     try { res = lm.detectForVideo(video, performance.now()); } catch (e) { return; }
     var ahora = Date.now();
@@ -82,7 +158,30 @@
     // mirada: promedio de los blendshapes eyeLook* (desvío de la mirada al frente)
     var mir = 0, nm = 0;
     Object.keys(bs).forEach(function (k) { if (k.indexOf("eyeLook") === 0) { mir += bs[k]; nm++; } });
+    // micro-movimientos
+    var nuevos = detectarMicro(bs, performance.now(), parp);
+    // duración del parpadeo
+    if (!ojoCerrado && parp > 0.5) parpadeoIni = ahora;
+    if (ojoCerrado && parp < 0.3 && parpadeoIni) { parpadeoDur.push({ unix: ahora, ms: ahora - parpadeoIni }); }
+    while (parpadeoDur.length && parpadeoDur[0].unix < ahora - 60000) parpadeoDur.shift();
+    // cambios de mirada: el vector de mirada cambia más de 0.15 entre cuadros
+    var gx = ((bs.eyeLookOutLeft || 0) + (bs.eyeLookInRight || 0)) - ((bs.eyeLookInLeft || 0) + (bs.eyeLookOutRight || 0));
+    var gy = ((bs.eyeLookUpLeft || 0) + (bs.eyeLookUpRight || 0)) - ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0));
+    if (miradaPrev && Math.sqrt(Math.pow(gx - miradaPrev[0], 2) + Math.pow(gy - miradaPrev[1], 2)) > 0.15) cambiosMirada.push(ahora);
+    miradaPrev = [gx, gy];
+    while (cambiosMirada.length && cambiosMirada[0] < ahora - 60000) cambiosMirada.shift();
+    while (eventosMicro.length && eventosMicro[0].unix < performance.now() - 120000) eventosMicro.shift();
+    cuadrosT.push(performance.now()); while (cuadrosT.length && cuadrosT[0] < performance.now() - 5000) cuadrosT.shift();
+    var fps = cuadrosT.length > 1 ? Math.round((cuadrosT.length - 1) * 1000 / (cuadrosT[cuadrosT.length - 1] - cuadrosT[0]) * 10) / 10 : null;
+    S.cara.fps = fps;
+    var recientes = eventosMicro.filter(function (e) { return e.unix > performance.now() - 30000; });
+    var aus = {}; Object.keys(AU).forEach(function (k) { aus[k] = Math.round(AU[k].f(bs) * 1000) / 1000; });
     var m = { unix: ahora, tension: n ? Math.round(1000 * ten / n) / 10 : null,
+      micro_30s: recientes.length, micro_min: Math.round(recientes.length * 2 * 10) / 10,
+      micro_nuevos: nuevos.map(function (e) { return { unix: ahora - Math.round(performance.now() - e.unix), au: e.au, dur_ms: e.dur_ms, amp: e.amp }; }),
+      parpadeo_dur_ms: parpadeoDur.length ? Math.round(parpadeoDur.reduce(function (a, b) { return a + b.ms; }, 0) / parpadeoDur.length) : null,
+      mirada_cambios_min: Math.round(cambiosMirada.length * 60 / Math.max(10, Math.min(60, (ahora - (parpadeosInicio || ahora)) / 1000)) * 10) / 10,
+      aus: aus, fps: fps,
       parpadeos_min: ventana >= 10 ? Math.round(parpadeos.length * 60 / ventana * 10) / 10 : null,
       mirada: nm ? Math.round(1000 * mir / nm) / 10 : null, expresion: top && bs[top] > 0.3 ? EXPRESION[top] : null, blendshapes: bs };
     S.cara.muestras.push(m); S.cara.ultima = m; avisar("cara", m);

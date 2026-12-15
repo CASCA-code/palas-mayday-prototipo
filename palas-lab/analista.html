@@ -35,6 +35,7 @@
 
 <main class="an3">
   <p class="msg" id="a-msg" role="status"></p>
+  <p class="permiso" id="a-permiso" hidden></p>
 
   <section class="grafica">
     <div id="a-timeline" class="lienzo"></div>
@@ -50,11 +51,11 @@
       <h2>Sensores</h2>
       <div class="puntos-sens">
         <span class="luz" id="s-fc"><i></i><span>Pulso</span></span>
-        <span class="luz" id="s-cara"><i></i><span>Cara</span></span>
+        <span class="luz" id="s-cara"><i></i><span>Cara y ojos</span></span>
         <span class="luz" id="s-rppg"><i></i><span>Pulso por cámara</span></span>
         <span class="luz" id="s-voz"><i></i><span>Voz</span></span>
         <span class="luz" id="s-eda"><i></i><span>Sudoración</span></span>
-        <span class="luz" id="s-idioma"><i></i><span>Idioma</span></span>
+        <span class="luz" id="s-idioma"><i></i><span title="Se califica después de cada respuesta: comprensión, readback, estructura y pronunciación, a partir de la transcripción de la voz del piloto.">Inglés (respuestas)</span></span>
         <details class="menu menu-sens" id="a-menu-sens"><summary>Conectar</summary>
           <div class="menu-caja">
             <button class="sec mini" id="b-fc">Conectar banda de pulso (Bluetooth)</button>
@@ -76,6 +77,7 @@
       <section id="a-detalle-caja">
         <h3>Punto seleccionado</h3>
         <div id="a-detalle"><p class="nota">Toca un punto crítico o un reactivo en la gráfica.</p></div>
+        <div id="a-micro" class="nota"></div>
       </section>
       <section>
         <h3>Áreas de oportunidad en inglés</h3>

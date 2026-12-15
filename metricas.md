@@ -104,3 +104,27 @@ Qué entra en cada cofactor:
 Latencia: la sudoración (SCR) empieza 1 a 5 s después del estímulo, y el pulso responde en unos segundos. La línea en vivo no se adelanta: muestra la respuesta cuando ocurre. La latencia se usa para atribuir: un SCR cuenta como respuesta a un estímulo si empieza entre 1 s y 5 s + L después de él, y el ranking «Lo que más te estresa» compara el promedio de Î en los 10 s previos al estímulo con el promedio desde su inicio hasta su fin más L. L = 5 s de inicio, editable.
 
 Puntos críticos: picos de Î sobre el umbral (70 de inicio) con subida de 8 o más, cruces del umbral, SCR ligados a un estímulo y marcas del analista.
+
+## 8. Cara: micro-movimientos faciales (2026-12-15)
+
+Se calculan en el equipo del piloto (`palas-lab/js/sensores-analista.js`) con los 52 blendshapes de MediaPipe Face Landmarker, un análisis por cuadro de la cámara (requestVideoFrameCallback). Se pide la mayor tasa de cuadros que dé la cámara.
+
+Proxies de unidades de acción, por cuadro:
+- AU4 ceño: promedio de browDownLeft/Right.
+- AU1: browInnerUp.
+- AU7 párpados tensos: promedio de eyeSquintLeft/Right.
+- AU23/24 labios apretados: máximo entre mouthPress y mouthShrug.
+- Mandíbula apretada: máximo entre mouthClose y jawForward, por (1 − jawOpen).
+- Comisuras: máximo entre mouthFrown y mouthStretch.
+- AU9 nariz arrugada: promedio de noseSneerLeft/Right.
+Además: parpadeos por minuto y duración media del parpadeo, y cambios de mirada por minuto.
+
+Micro-movimiento: en un proxy, la velocidad de subida pasa de k · σ_v (k = 3; σ_v = desviación de la velocidad durante los primeros 20 s con cara), el movimiento dura entre 40 y 500 ms y la señal vuelve a menos de 30 % de su pico sobre la base. No cuenta durante un parpadeo. Cada evento guarda tiempo, tipo y duración.
+
+Cofactor cara = promedio de las versiones 0–100 (z contra la línea base + logística) de: tensión de AU, parpadeo, mirada y tasa de micro-movimientos por minuto (los que haya).
+
+x_cara(t) = promedio de s_tensión, s_parpadeo, s_mirada, s_micro
+
+Límite: a 30 cuadros/s un cuadro dura 33 ms, así que movimientos de menos de ~100 ms tienen pocos cuadros y se detectan peor. En la prueba automática (Chrome sin pantalla) se analizaron unos 11–12 cuadros/s aunque la cámara daba 30.
+
+Entre equipos solo viajan estos números y eventos, nunca el video.

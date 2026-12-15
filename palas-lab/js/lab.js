@@ -180,7 +180,7 @@
     step.t_fin = Math.round(performance.now() - S.t0);
     S.eventos.forEach(function (x) { if (x.tipo === "estimulo" && x.dur == null && x.t0 >= step.t_inicio) x.dur = step.t_fin - x.t0; });
     step.r = res;
-    if (res.pendiente) res.pendiente.then(function (tx) { res.texto = tx.texto; res.confianza = tx.confianza; res.asr_ms = tx.ms; step.m = P.scoreItem(it, res); delete res.pendiente; guardarParcial(); }).catch(function (err) { res.texto = ""; res.error_asr = String(err); step.m = P.scoreItem(it, res); delete res.pendiente; });
+    if (res.pendiente) res.pendiente.then(function (tx) { res.texto = tx.texto; res.confianza = tx.confianza; res.asr_ms = tx.ms; step.m = P.scoreItem(it, res); delete res.pendiente; guardarParcial(); emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step), actualizado: true }); }).catch(function (err) { res.texto = ""; res.error_asr = String(err); step.m = P.scoreItem(it, res); delete res.pendiente; emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step), actualizado: true }); });
     else step.m = P.scoreItem(it, res);
     S.items.push(step);
     emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step) });
@@ -242,6 +242,10 @@
     if (g.blob) S.audios[step.n] = g.blob;
     if (modo === "webspeech" && wsOn) {
       var tx = await T.detenerWS(); res.texto = tx.texto; res.confianza = tx.confianza;
+      // si el reconocimiento del navegador no devolvió nada (pasa en algunos teléfonos) y hubo grabación, se transcribe con Whisper
+      if (!res.texto && g.blob && T.disponibles().whisper) {
+        try { setEstado("Procesando", "proc"); var pcmW = await R.aPCM16k(g.blob); var tw = await T.whisper(pcmW); res.texto = tw.texto || ""; res.confianza = tw.confianza; res.asr_respaldo = "whisper"; } catch (eW) { res.error_asr = String(eW && eW.message || eW); }
+      }
       if (/\bsay again\b/i.test(tx.texto) && tx.texto.split(" ").length < 6 && res.say_again < 2) { res.say_again++; ev("say_again", { item: it.id }); var r3 = await transmitir(step, it, conds); return responder(step, it, conds, res, r3); }
     } else if (modo === "whisper" && g.blob) {
       setEstado("Procesando", "proc");
