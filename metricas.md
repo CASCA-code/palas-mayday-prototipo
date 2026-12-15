@@ -128,3 +128,53 @@ x_cara(t) = promedio de s_tensión, s_parpadeo, s_mirada, s_micro
 Límite: a 30 cuadros/s un cuadro dura 33 ms, así que movimientos de menos de ~100 ms tienen pocos cuadros y se detectan peor. En la prueba automática (Chrome sin pantalla) se analizaron unos 11–12 cuadros/s aunque la cámara daba 30.
 
 Entre equipos solo viajan estos números y eventos, nunca el video.
+
+## 9. Voz: velocidad, pausas, titubeos y pronunciación (2026-12-15)
+
+Se calcula en el equipo del piloto para cada respuesta hablada (`compartido/habla.js`, también usado por la app MAYDAY). El audio no sale del equipo; al analista solo llegan números.
+
+**Pronunciación.** Motor: Pronunciada (moglearn/pronunciada, código Apache-2.0; modelo de voz ZIPA `anyspeech/zipa-small-crctc-500k`, CC BY 4.0, hay que dar crédito), compilado a WebAssembly y ejecutado en un worker. Compara la grabación con los sonidos esperados de la frase esperada. Los sonidos esperados se calculan antes, en Python, y se guardan en `compartido/pronunciacion-objetivos.json` (86 frases: 35 del laboratorio, 9 enmiendas y 42 de la app).
+- Los números se pasan a la forma hablada de radio antes de sacar los sonidos: 240 → «two four zero», 119.7 → «one one niner point seven», 9 → «niner». Sin esto, «240» se leía «two hundred forty» y las cifras salían mal aunque estuvieran bien dichas.
+- Alturas en pies (5000, 9000, 10000): se puntúa contra la forma dígito a dígito y contra «five thousand» / «niner thousand», y se queda la mejor.
+- Puntaje de cada sonido y de cada palabra: probabilidad (0–1) de que se haya dicho como estaba escrito, por 100. Una palabra que no se oyó vale 0 y queda marcada «no se oyó».
+- **Pronunciación de la respuesta** = promedio de los puntajes de las palabras esperadas (las omitidas cuentan 0). **Cobertura** = porcentaje de palabras esperadas que sí se oyeron.
+- Peores palabras: las 3 de menor puntaje.
+
+**Fluidez.**
+- Tramo = desde que empieza a hablar hasta que termina (VAD). Pausas = silencios de 250 ms o más dentro del tramo.
+- Palabras = palabras de la transcripción sin muletillas. Si no hay transcripción, se estiman por picos de energía (sílabas ÷ 1.5) y se marca «aprox.».
+- **Velocidad (ppm)** = palabras / tramo en minutos. **Velocidad de articulación** = palabras / (tramo − pausas) en minutos.
+- Muletillas: uh, um, er, eh, ah, hmm, este… Repeticiones: palabra repetida seguida.
+- Latencia = tiempo desde que termina la instrucción hasta que empieza a hablar.
+- Puntajes 0–100, referencias sin calibrar: velocidad = 100 · articulación / 150 ppm; pausas = 100 · (1 − fracción de pausa / 0.35); titubeos = 100 · (1 − titubeos por 10 palabras / 3); latencia = 100 · (6000 − latencia) / (6000 − 1500), entre 0 y 100.
+- **Fluidez** = promedio ponderado de velocidad (0.4), pausas (0.3) y titubeos (0.3).
+
+**Inglés de la respuesta** = promedio ponderado de:
+- contenido (datos clave correctos): 0.45. En readback, respuesta y declaración: 0.6 · datos clave + 0.4 · readback. En comprensión dicha por voz: grupos de palabras clave de la respuesta esperada.
+- pronunciación: 0.25
+- fluidez: 0.15
+- latencia: 0.15
+
+Si falta una parte (por ejemplo, sin pronunciación), se reparte su peso entre las demás. Los pesos están en `PalasHabla.PESOS` y se pueden cambiar antes de cargar la página con `window.PALAS_PESOS_INGLES`. **No están calibrados.**
+
+El cofactor «Inglés (respuestas)» del analista usa este puntaje de inglés cuando existe (en lugar del desempeño anterior) dentro del deterioro de la sección 2, que sube cuando el inglés empeora.
+
+Prueba con voz sintética: clips en `tmp/habla_wav/`. No hay cifras de exactitud: no se ha comparado con evaluadores humanos.
+
+## 10. Participante solo voz y estímulos nuevos (2026-12-15)
+
+- La pantalla del participante no tiene respuestas escritas ni de opción. Cada reactivo: suena la instrucción de ATC (con sus estímulos), la pantalla dice «Escucha»; luego «Habla», la grabación empieza sola y termina sola por silencio (VAD) o por tiempo máximo. Después del toque de consentimiento no hace falta ningún botón.
+- Comprensión (reactivos C): el piloto dice en inglés lo que entendió. Se puntúa por grupos de palabras clave (`claves` en el archivo de objetivos).
+- Emergencia (D): la situación se oye (`audio/lab5/D0x_sit.mp3`) y el piloto declara MAYDAY / PAN PAN por voz.
+- Enmienda de último momento: al terminar la autorización suena una corrección (`audio/lab5/Lxx_enm.mp3`). Lo esperado pasa a ser la versión enmendada.
+- Tarea doble hablada: antes de la instrucción se oye «Remember squawk code …» o «Keep in mind: seven plus six …». Después del readback se pregunta «And the squawk code?» / «And the result?» y se graba la segunda respuesta. Correcta si aparece el valor esperado.
+- Estímulos nuevos en NOMBRE_EST, COLOR_EST y PESO_EST: enmienda (peso 1.3) y emergencia (peso 1.6). En el analista cada estímulo es una banda de color en su momento exacto.
+
+## 11. Ciclo laboratorio ↔ práctica MAYDAY (2026-12-15)
+
+`compartido/sincronia.js` usa Supabase Realtime (proyecto palas-prototipo, solo llave publicable) en el canal `palas-sync-<sala>`, con la misma sala de los enlaces (`?sala=nico-lab`).
+- Al terminar la sesión, el analista manda el perfil (`palas.perfil.v1`), que ahora incluye `voz`: inglés medio, pronunciación media, ppm media, palabras mal pronunciadas (puntaje menor de 60) y readbacks fallados, además de estímulos débiles y ejercicios recomendados.
+- La app (`mayday-app/index.html?sala=nico-lab`) lo recibe y arma la práctica. Al terminar una práctica manda su avance (`palas.progreso_mayday.v1`).
+- El analista aplica las banderas «subir reto» del avance a la exposición de la siguiente prueba (misma regla de `datos.js`).
+- El canal no guarda mensajes: cada lado guarda lo último en su navegador y lo vuelve a mandar cuando el otro saluda. Si están en equipos distintos y nunca coinciden conectados, no se sincroniza; para eso sigue el archivo (exportar perfil / importar avance) y la cuenta PALAS.
+- No se mandan audios.

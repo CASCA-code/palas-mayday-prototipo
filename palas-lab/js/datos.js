@@ -5,7 +5,7 @@
   var KEY = "PALAS_DATOS";
   var K_PERFIL = "PALAS_CONTRATO_perfil";      // lo publica el laboratorio, lo lee MAYDAY
   var K_PROGRESO = "PALAS_CONTRATO_progreso";  // lo publica MAYDAY, lo lee el laboratorio
-  var ESTIMULOS = ["ruido", "alarma", "saturacion", "velocidad", "acento", "doble_tarea", "presion"];
+  var ESTIMULOS = ["ruido", "alarma", "saturacion", "velocidad", "acento", "doble_tarea", "presion", "enmienda", "emergencia"];
 
   function base() {
     var ex = {}; ESTIMULOS.forEach(function (e) { ex[e] = { nivel: 1, peso: 1 }; });

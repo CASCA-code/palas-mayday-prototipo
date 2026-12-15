@@ -4,9 +4,12 @@
   var B = window.PALAS_BANCO, P = window.Puntaje, R = window.Radio, T = window.Transcribir, D = window.PalasDatos;
   var ITEMS = B.items, byId = {}; ITEMS.forEach(function (i) { byId[i.id] = i; });
   window.PALAS_LEXICO = P.buildLexicon(ITEMS.map(function (i) { return (i.rb || "") + " " + (i.atc_texto || ""); }));
-  var NOMBRE_EST = { ruido: "Ruido de cabina y estática", alarma: "Alarmas", saturacion: "Frecuencia saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión de tiempo" };
-  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#8fb1c9", acento: "#9cc59a", doble_tarea: "#c79bd1", presion: "#f0e2c8" };
-  var PESO_EST = { ruido: 1.0, alarma: 1.0, saturacion: 1.2, velocidad: 1.0, acento: 0.8, doble_tarea: 1.5, presion: 1.0 };
+  var L5 = window.PALAS_LAB5 || { enmiendas: {}, situaciones: {}, doble: null };
+  var VOZ = (window.PALAS_ROL === "participante"); // participante: solo voz, sin botones ni opciones
+  var H = window.PalasHabla;
+  var NOMBRE_EST = { ruido: "Ruido de cabina y estática", alarma: "Alarmas", saturacion: "Frecuencia saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión de tiempo", enmienda: "Enmienda de último momento", emergencia: "Emergencia (declarar MAYDAY / PAN PAN)" };
+  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#8fb1c9", acento: "#9cc59a", doble_tarea: "#c79bd1", presion: "#f0e2c8", enmienda: "#5b8def", emergencia: "#b3261e" };
+  var PESO_EST = { ruido: 1.0, alarma: 1.0, saturacion: 1.2, velocidad: 1.0, acento: 0.8, doble_tarea: 1.5, presion: 1.0, enmienda: 1.3, emergencia: 1.6 };
   var NOMBRE_HAB = { comprension: "Comprensión", readback: "Readback (precisión)", numeros: "Números críticos", estructura: "Estructura del mensaje", diccion: "Dicción / claridad", inteligibilidad: "Inteligibilidad", completitud: "Completitud", fluidez: "Fluidez (titubeos y pausas)", latencia: "Tiempo de respuesta", plain_english: "Plain English (emergencias y no rutina)", emergencia: "Declarar MAYDAY / PAN PAN" };
   var NOMBRE_CAT = { numeros: "Números en autorizaciones", rodaje: "Rodaje y pista", fijos: "Fijos y rutas", no_estandar: "Vocabulario no estándar", meteo: "Meteorología", trafico: "Tráfico", emergencia: "Emergencias", medico: "Emergencia médica", falla: "Fallas técnicas", combustible: "Combustible", relay: "Relevar mensajes" };
   var TIPO_NOMBRE = { R: "Readback", C: "Comprensión", A: "Responder a ATC", D: "Declarar", Y: "Relevar" };
@@ -62,6 +65,14 @@
         while (Object.keys(conds).length < k) { var c2 = condSiguiente(); if (!conds[c2]) conds[c2] = clamp(cfg.exposicion[c2].nivel + (frac > 0.85 ? 1 : 0), 1, 3); }
       }
       if (it.tipo === "C" && conds.presion) { delete conds.presion; conds.velocidad = conds.velocidad || 1; }
+      if (conds.enmienda) {
+        if (it.tipo !== "R" || !L5.enmiendas[it.id]) { var rr = ITEMS.filter(function (i) { return i.tipo === "R" && L5.enmiendas[i.id]; }); it = rr[Math.floor(Math.random() * rr.length)]; tipo = "R"; }
+      }
+      if (conds.emergencia || it.tipo === "D") {
+        if (it.tipo !== "D") { it = itemDe("D"); }
+        if (!conds.emergencia) conds.emergencia = 1;
+      }
+      if (conds.doble_tarea && it.tipo === "D") delete conds.doble_tarea;
       return { n: n, fase: fase, item: it.id, conds: conds, carga: carga(conds) };
     };
   }
@@ -147,6 +158,9 @@
 
   async function correrPaso(step) {
     var it = byId[step.item], conds = step.conds, res = { say_again: 0, intentos: [] };
+    var enm = conds.enmienda && L5.enmiendas[it.id] ? L5.enmiendas[it.id] : null;
+    if (enm) { it = Object.assign({}, it, { rb: enm.rb, crit: enm.crit, el: undefined }); step.enmienda = { atc: enm.atc, rb: enm.rb }; }
+    step.it_usado = it;
     $("#s-num").textContent = (step.n + 1);
     $("#s-fase").textContent = step.fase === "base" ? "Línea base" : (step.fase === "simple" ? "Con estímulos" : "Estímulos combinados");
     $("#s-cs").textContent = it.cs; $("#s-tipo").textContent = TIPO_NOMBRE[it.tipo];
@@ -157,12 +171,28 @@
     emitir("paso_inicio", { sesion: S.id, n: step.n, item: step.item, tipo: it.tipo, fase: step.fase, conds: conds, carga: step.carga, t: step.t_inicio, cs: it.cs });
     R.setCabina(conds.ruido || 0);
     if (conds.ruido) ev("estimulo", { sub: "ruido", t0: step.t_inicio, dur: null });
-    if (conds.doble_tarea) { Doble.start(conds.doble_tarea, $("#s-doble")); ev("estimulo", { sub: "doble_tarea", t0: step.t_inicio, dur: null }); }
+    var dt = null;
+    if (conds.doble_tarea && VOZ && L5.doble) {
+      // tarea doble hablada: recordar un código squawk o un cálculo mental y decirlo al final
+      var clase = Math.random() < 0.5 ? "mem" : "arit", lista = L5.doble[clase], tarea = lista[Math.floor(Math.random() * lista.length)];
+      dt = { clase: clase, valor: tarea.valor, dicho: tarea.dicho };
+      setEstado("Escucha", "escucha");
+      var ed = ev("estimulo", { sub: "doble_tarea", t0: Math.round(performance.now() - S.t0), dur: null });
+      await R.transmit(tarea.audio, { estatica: 0.04 });
+    } else if (conds.doble_tarea) { Doble.start(conds.doble_tarea, $("#s-doble")); ev("estimulo", { sub: "doble_tarea", t0: step.t_inicio, dur: null }); }
     if (conds.velocidad) ev("estimulo", { sub: "velocidad", t0: step.t_inicio + 500, dur: 4000 });
     if (conds.acento) ev("estimulo", { sub: "acento", t0: step.t_inicio + 500, dur: 4000 });
     if (conds.presion) ev("estimulo", { sub: "presion", t0: step.t_inicio, dur: null });
 
-    if (it.tipo === "D") {
+    if (it.tipo === "D" && VOZ && L5.situaciones[it.id]) {
+      setEstado("Escucha", "escucha");
+      var es = ev("estimulo", { sub: "emergencia", t0: Math.round(performance.now() - S.t0), dur: null });
+      var ei = ev("instruccion", { item: it.id, sub: "situacion" });
+      var rs = await R.transmit(L5.situaciones[it.id], { estatica: conds.ruido ? 0.15 * conds.ruido : 0.04 });
+      ei.dur = Math.round(rs.dur);
+      R.tick(); await sleep(120); R.tick();
+      await responder(step, it, conds, res, { t1: performance.now() });
+    } else if (it.tipo === "D") {
       setEstado("Lee la situación", "leer");
       await sleep(conds.presion ? 3500 : 6500);
       var e = ev("instruccion", { item: it.id, sub: "situacion" }); e.dur = 0;
@@ -172,18 +202,45 @@
     } else {
       setEstado("Escucha", "escucha");
       var r = await transmitir(step, it, conds);
-      if (it.tipo === "C") await opcion(step, it, conds, res, r);
+      if (enm) {
+        // enmienda de último momento: justo cuando termina la autorización llega la corrección
+        await sleep(250);
+        setEstado("Escucha", "escucha");
+        var ee = ev("estimulo", { sub: "enmienda", t0: Math.round(performance.now() - S.t0), dur: null });
+        var re_ = await R.transmit(enm.audio, { estatica: conds.ruido ? 0.2 * conds.ruido : 0.05 });
+        ee.dur = Math.round(re_.dur);
+        r = re_;
+      }
+      if (it.tipo === "C" && !VOZ) await opcion(step, it, conds, res, r);
       else await responder(step, it, conds, res, r);
+      if (dt) {
+        setEstado("Escucha", "escucha");
+        await sleep(400);
+        var pq = await R.transmit(L5.doble.pregunta[dt.clase], { estatica: 0.04 });
+        var rq = { say_again: 0 };
+        await responder(step, it, conds, rq, pq, true);
+        var oido = rq.texto || "";
+        var nums = P.normalize(oido);
+        dt.respuesta = oido; dt.correcto = nums.indexOf(dt.valor) >= 0;
+        res.tarea_doble = { tipo: dt.clase === "mem" ? "recordar código" : "cálculo mental", esperado: dt.valor, respuesta: oido, correcto: dt.correcto, aciertos: dt.correcto ? 1 : 0, fallas: dt.correcto ? 0 : 1, rt_ms: rq.latencia_ms != null ? Math.round(rq.latencia_ms) : null };
+      }
     }
-    if (conds.doble_tarea) res.tarea_doble = Doble.stop();
+    if (conds.doble_tarea && !(VOZ && L5.doble)) res.tarea_doble = Doble.stop();
     R.setCabina(0);
     step.t_fin = Math.round(performance.now() - S.t0);
     S.eventos.forEach(function (x) { if (x.tipo === "estimulo" && x.dur == null && x.t0 >= step.t_inicio) x.dur = step.t_fin - x.t0; });
     step.r = res;
     if (res.pendiente) res.pendiente.then(function (tx) { res.texto = tx.texto; res.confianza = tx.confianza; res.asr_ms = tx.ms; step.m = P.scoreItem(it, res); delete res.pendiente; guardarParcial(); emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step), actualizado: true }); }).catch(function (err) { res.texto = ""; res.error_asr = String(err); step.m = P.scoreItem(it, res); delete res.pendiente; emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step), actualizado: true }); });
-    else step.m = P.scoreItem(it, res);
+    else { step.m = P.scoreItem(it, res); ajustarComprension(step, it, res); }
+    if (res.pendiente) {
+      var pend0 = res.pendiente;
+      res.pendiente = pend0.then(function (tx) { ajustarComprension(step, it, res); return tx; }, function (e) { ajustarComprension(step, it, res); throw e; });
+      // ojo: el manejador original ya quedó encadenado antes; se vuelve a puntuar aquí
+      res.pendiente.then(function () { step.m = P.scoreItem(it, res); ajustarComprension(step, it, res); analizarHabla(step, it); }, function () { });
+    }
     S.items.push(step);
     emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step) });
+    if (!res.pendiente) analizarHabla(step, it);
     if (S.audios && S.audios[step.n] && window.PalasEnlace) {
       var blob = S.audios[step.n], nn = step.n, ses = S;
       PalasEnlace.guardarAudio(ses.id, nn, blob);
@@ -194,9 +251,48 @@
       }).catch(function (e) { emitir("voz", { sesion: ses.id, n: nn, voz: null, error: String(e && e.message || e) }); });
     }
   }
+  function ajustarComprension(step, it, res) {
+    if (!VOZ || it.tipo !== "C" || !step.m || !H) return;
+    var c = H.comprensionVoz(it.id, res.texto);
+    if (c == null) return;
+    step.m.comprension = c; step.m.desempeno = c; step.m.comprension_voz = true;
+  }
+
+  /* Velocidad, pausas, titubeos y pronunciación de la respuesta. Solo números; el audio no sale de este equipo. */
+  function analizarHabla(step, it) {
+    if (!H) return;
+    var res = step.r || {}, blob = S.audios && S.audios[step.n];
+    var h = { fluidez: H.fluidez(res, null, null) };
+    step.habla = h;
+    var pr = new Promise(function (ok) { h._ok = ok; });
+    S.hablaPend = S.hablaPend || []; S.hablaPend.push(pr);
+    function cerrar() {
+      var contenido = step.m ? (it.tipo === "C" ? step.m.comprension : (step.m.comprension != null && it.crit ? step.m.comprension : step.m.desempeno)) : null;
+      if (it.tipo !== "C" && step.m && step.m.readback != null) contenido = Math.round(0.6 * step.m.comprension + 0.4 * step.m.readback);
+      h.contenido = contenido;
+      var c = H.combinar(contenido, h.fluidez, h.pron);
+      h.ingles = c.ingles; h.partes_usadas = c.partes_usadas;
+      emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step), actualizado: true });
+      if (h._ok) h._ok();
+    }
+    if (!blob || S.demoVivo) { h.pron = null; h.pron_nota = S.demoVivo ? "sesión de ejemplo" : "sin grabación"; cerrar(); return; }
+    var clave = step.enmienda ? step.item + "_ENM" : step.item;
+    R.aPCM16k(blob).then(function (pcm) {
+      h.fluidez = H.fluidez(res, pcm, 16000);
+      return H.pronunciar(pcm, clave).then(function (pr) { h.pron = pr && !pr.error ? pr : null; if (pr && pr.error) h.pron_nota = pr.error; });
+    }).catch(function (e) { h.pron_nota = String(e && e.message || e); }).then(cerrar);
+  }
+
+  function hablaPublica(h) {
+    var pr = h.pron;
+    return JSON.parse(JSON.stringify({ fluidez: h.fluidez, contenido: h.contenido, ingles: h.ingles, partes_usadas: h.partes_usadas, pron_nota: h.pron_nota || null,
+      pron: pr ? { pronunciacion: pr.pronunciacion, frase: pr.frase, cobertura: pr.cobertura, peores: pr.peores, forma: pr.forma || null,
+        palabras: pr.palabras.map(function (w) { return { palabra: w.palabra, puntaje: w.puntaje, omitida: w.omitida }; }),
+        sonidos_bajos: pr.palabras.reduce(function (a, w) { w.sonidos.forEach(function (f) { if (f.puntaje != null && f.puntaje < 40) a.push({ palabra: w.palabra, ipa: f.ipa, puntaje: f.puntaje }); }); return a; }, []).slice(0, 8) } : null }));
+  }
   function pasoPublico(step) {
     var o = JSON.parse(JSON.stringify({ n: step.n, fase: step.fase, item: step.item, conds: step.conds, carga: step.carga, t_inicio: step.t_inicio, t_fin: step.t_fin, m: step.m || null,
-      r: step.r ? { texto: step.r.texto || "", say_again: step.r.say_again || 0, latencia_ms: step.r.latencia_ms, pausas: step.r.pausas || [], opcion: step.r.opcion, tarea_doble: step.r.tarea_doble || null, confianza: step.r.confianza } : null }));
+      r: step.r ? { texto: step.r.texto || "", say_again: step.r.say_again || 0, latencia_ms: step.r.latencia_ms, pausas: step.r.pausas || [], opcion: step.r.opcion, tarea_doble: step.r.tarea_doble || null, confianza: step.r.confianza } : null, habla: step.habla ? hablaPublica(step.habla) : null, enmienda: step.enmienda || null }));
     o.audio = !!(S && S.audios && S.audios[step.n]);
     return o;
   }
@@ -214,23 +310,25 @@
     });
   }
 
-  async function responder(step, it, conds, res, r) {
-    var maxMs = (it.tipo === "D" ? 30000 : 16000) * (conds.presion ? 0.6 : 1);
+  async function responder(step, it, conds, res, r, segunda) {
+    var maxMs = (segunda ? 10000 : (it.tipo === "D" ? 30000 : 16000)) * (conds.presion ? 0.6 : 1);
     var t1 = r.t1, modo = T.modo;
-    $("#s-acciones").hidden = false;
+    if (VOZ && modo === "escribir" && !S.demoVivo) modo = T.disponibles().webspeech ? "webspeech" : "whisper";
+    $("#s-acciones").hidden = VOZ;
     var cuenta = null;
     if (conds.presion) {
       var limite = performance.now() + maxMs;
       cuenta = setInterval(function () { var s = Math.ceil((limite - performance.now()) / 1000); $("#s-cuenta").textContent = s > 0 ? s + " s" : ""; if (s <= 5) R.tick(); }, 1000);
     } else $("#s-cuenta").textContent = "";
-    setEstado(it.tipo === "D" ? "Transmite ahora" : "Tu turno: transmite", "turno");
+    setEstado(VOZ ? "Habla" : (it.tipo === "D" ? "Transmite ahora" : "Tu turno: transmite"), "turno");
     var listoP = null;
-    if (modo === "escribir") { $("#s-escribir").hidden = false; listoP = new Promise(function (ok) { S._listo = ok; }); }
+    if (modo === "escribir" && !VOZ) { $("#s-escribir").hidden = false; listoP = new Promise(function (ok) { S._listo = ok; }); }
     var wsOn = false;
     if (modo === "webspeech") wsOn = T.iniciarWS(function (txt) { $("#s-texto").textContent = txt; });
-    if ((Q.get("auto") === "1" || S.demoVivo) && modo === "escribir") setTimeout(function () { var ta = $("#s-escribir textarea"); if (ta) ta.value = simularRespuesta(it, conds); R.detener(); if (S._listo) { S._listo(); S._listo = null; } }, 1800);
+    if (VOZ && S.demoVivo) setTimeout(function () { res.texto = segunda ? "" : simularRespuesta(it, conds); R.detener(); }, 1800);
+    else if ((Q.get("auto") === "1" || S.demoVivo) && modo === "escribir") setTimeout(function () { var ta = $("#s-escribir textarea"); if (ta) ta.value = simularRespuesta(it, conds); R.detener(); if (S._listo) { S._listo(); S._listo = null; } }, 1800);
     var g;
-    try { g = await R.grabar({ maxMs: maxMs, silencioMs: it.tipo === "D" ? 2200 : 1500, sinVozMs: modo === "escribir" ? maxMs : 9000, onNivel: setNivel, onInicio: function () { ev("respuesta_inicio", { item: it.id }); setEstado("Grabando", "grabando"); } }); }
+    try { g = await R.grabar({ maxMs: maxMs, silencioMs: it.tipo === "D" ? 2200 : 1500, sinVozMs: modo === "escribir" ? maxMs : 9000, onNivel: setNivel, onInicio: function () { ev("respuesta_inicio", { item: it.id }); setEstado(VOZ ? "Habla" : "Grabando", "grabando"); } }); }
     catch (err) { g = { inicio_ms: null, pausas: [], error: String(err) }; }
     if (listoP && !S._sa) await listoP;
     if (cuenta) clearInterval(cuenta);
@@ -239,7 +337,8 @@
     res.latencia_ms = g.inicio_ms != null ? g.inicio_ms - t1 : null;
     res.voz_ms = g.voz_ms; res.pausas = g.pausas; res.inicio_ms = g.inicio_ms; res.fin_ms = g.fin_ms;
     ev("respuesta_fin", { item: it.id });
-    if (g.blob) S.audios[step.n] = g.blob;
+    if (g.blob && !segunda) S.audios[step.n] = g.blob;
+    if (segunda) res.segunda = true;
     if (modo === "webspeech" && wsOn) {
       var tx = await T.detenerWS(); res.texto = tx.texto; res.confianza = tx.confianza;
       // si el reconocimiento del navegador no devolvió nada (pasa en algunos teléfonos) y hubo grabación, se transcribe con Whisper
@@ -250,7 +349,7 @@
     } else if (modo === "whisper" && g.blob) {
       setEstado("Procesando", "proc");
       res.pendiente = R.aPCM16k(g.blob).then(function (pcm) { return T.whisper(pcm); });
-    } else if (modo === "escribir") {
+    } else if (modo === "escribir" && !(VOZ && S.demoVivo)) {
       res.texto = $("#s-escribir textarea").value.trim(); $("#s-escribir textarea").value = "";
     }
     $("#s-acciones").hidden = true; $("#s-escribir").hidden = true;
@@ -295,6 +394,7 @@
     setEstado("Calculando el reporte", "proc");
     var pend = S.items.filter(function (s) { return s.r && s.r.pendiente; }).map(function (s) { return s.r.pendiente.catch(function () { }); });
     await Promise.all(pend); await sleep(300);
+    if (S.hablaPend && S.hablaPend.length) { await Promise.race([Promise.all(S.hablaPend.map(function (p) { return p.catch(function () { }); })), sleep(25000)]); }
     terminar();
   }
 
@@ -349,11 +449,13 @@
   function analizar(s) {
     var its = s.items.filter(function (x) { return x.m; });
     var base = its.filter(function (x) { return x.fase === "base"; });
-    var baseD = mean(base.map(function (x) { return x.m.desempeno; })) || mean(its.map(function (x) { return x.m.desempeno; })) || 0;
+    // desempeño de inglés: si hay puntaje de inglés con voz (contenido + pronunciación + fluidez + latencia), se usa ese
+    function desemp(x) { return x.habla && x.habla.ingles != null ? x.habla.ingles : x.m.desempeno; }
+    var baseD = mean(base.map(desemp)) || mean(its.map(desemp)) || 0;
     var baseL = median(base.filter(function (x) { return x.m.latencia_ms != null; }).map(function (x) { return x.m.latencia_ms; })) || 2500;
     var baseT = mean(base.map(function (x) { return x.m.titubeos; })) || 0;
     its.forEach(function (x) {
-      var det = 0.5 * clamp(100 * (baseD - x.m.desempeno) / Math.max(baseD, 1), 0, 100)
+      var det = 0.5 * clamp(100 * (baseD - desemp(x)) / Math.max(baseD, 1), 0, 100)
         + 0.3 * clamp(100 * ((x.m.latencia_ms || baseL) / baseL - 1), 0, 100)
         + 0.2 * clamp(20 * ((x.m.titubeos || 0) - baseT), 0, 100);
       if (x.r && x.r.tarea_doble && x.m.tarea_doble != null) det = 0.85 * det + 0.15 * (100 - x.m.tarea_doble);
@@ -429,6 +531,25 @@
   var EJ = { comprension: ["escucha", "vocab"], readback: ["readback"], numeros: ["escucha", "readback"], estructura: ["declarar", "responder"], diccion: ["readback", "vocab"],
     inteligibilidad: ["readback", "vocab"], completitud: ["declarar", "responder"], fluidez: ["responder", "declarar"], latencia: ["responder", "readback"], plain_english: ["declarar", "responder", "vocab"], emergencia: ["declarar"] };
 
+  function resumenVoz(s) {
+    var pal = {}, fallados = [], ing = [], pron = [], ppm = [];
+    (s.items || []).forEach(function (x) {
+      var h = x.habla; if (!h) return;
+      if (h.ingles != null) ing.push(h.ingles);
+      if (h.fluidez && h.fluidez.ppm != null) ppm.push(h.fluidez.ppm);
+      if (h.pron) {
+        if (h.pron.pronunciacion != null) pron.push(h.pron.pronunciacion);
+        (h.pron.palabras || []).forEach(function (w) { if (w.puntaje != null && w.puntaje < 60) { var k = String(w.palabra).toLowerCase(); pal[k] = pal[k] || { palabra: k, veces: 0, suma: 0, omitida: 0 }; pal[k].veces++; pal[k].suma += w.puntaje; if (w.omitida) pal[k].omitida++; } });
+      }
+      var b = byId[x.item] || {};
+      if (x.m && b.tipo !== "C" && ((x.m.readback != null && x.m.readback < 70) || (x.m.comprension != null && x.m.comprension < 70))) fallados.push({ item: x.item, tipo: b.tipo, esperado: x.enmienda ? x.enmienda.rb : b.rb, dicho: x.r ? x.r.texto || "" : "", readback: x.m.readback, datos_clave: x.m.comprension, estimulos: Object.keys(x.conds || {}) });
+    });
+    var lista = Object.keys(pal).map(function (k) { var o = pal[k]; return { palabra: o.palabra, veces: o.veces, puntaje_medio: Math.round(o.suma / o.veces), omitida_veces: o.omitida }; }).sort(function (a, b) { return a.puntaje_medio - b.puntaje_medio; });
+    return { ingles_medio: ing.length ? Math.round(mean(ing)) : null, pronunciacion_media: pron.length ? Math.round(mean(pron)) : null, ppm_media: ppm.length ? r1v(mean(ppm)) : null,
+      palabras_mal_pronunciadas: lista.slice(0, 15), readbacks_fallados: fallados };
+  }
+  function r1v(x) { return x == null ? null : Math.round(x * 10) / 10; }
+
   function construirPerfil(s, rep) {
     var hs = rep.habilidades.filter(function (h) { return h.valor != null; }).slice().sort(function (a, b) { return a.valor - b.valor; });
     var areas = [], vistos = {};
@@ -455,6 +576,7 @@
       estimulos: rep.estimulos, habilidades: rep.habilidades, categorias: rep.categorias,
       areas_de_oportunidad: areas,
       recomendacion_mayday: { minutos_diarios: 10, ejercicios: ejercicios.slice(0, 8) },
+      voz: resumenVoz(s),
       exposicion_lab: JSON.parse(JSON.stringify(s.config.exposicion)),
       eda: rep.eda && rep.eda.disponible ? { propietario_datos: "PALAS", fuente: rep.eda.fuente, simulado: rep.eda.fuente === "simulado", calidad: rep.eda.calidad, scl_base_us: rep.eda.scl_base_us,
         umbral_scr_us: rep.eda.umbral_scr_us, ventana_respuesta_ms: rep.eda.ventana_ms, scr_total: rep.eda.scrs.length, por_estimulo: rep.eda.por_tipo, peso_fusion_eje_y: rep.eda.calidad.ok ? 0.4 : 0 } : null,

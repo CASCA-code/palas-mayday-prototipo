@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/app/apple-180.png">
 <link rel="stylesheet" href="lab.css">
 <link rel="stylesheet" href="lab3.css">
+<link rel="stylesheet" href="lab5.css">
 <script>window.PALAS_ROL = "participante";</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232a0c0c%22/%3E%3Ctext x=%228%22 y=%2212%22 font-size=%2211%22 text-anchor=%22middle%22 fill=%22%23f1e6d2%22%3EP%3C/text%3E%3C/svg%3E">
 </head>
@@ -17,6 +18,7 @@
 
 <main>
 <section id="inicio" class="pantalla">
+  <p class="espera-p" id="p-espera">Esperando al analista</p>
   <h1>Sesión de laboratorio</h1>
   <p class="lead">El sistema conduce la sesión solo. Vas a oír instrucciones de ATC con ruido, alarmas, frecuencia saturada, acentos y prisa. Contesta por voz en inglés, como en el radio.</p>
   <ul class="pasos">
@@ -80,6 +82,7 @@
 <div hidden aria-hidden="true" id="stubs-lab"><button id="i-demo"></button><button id="i-exportar"></button><button id="i-progreso-local"></button><input type="file" id="i-progreso-arch"><span id="i-ultima"></span><button id="r-inicio"></button></div>
 </main>
 
+<script src="../compartido/habla.js"></script>
 <script src="js/banco.js"></script>
 <script src="js/puntaje.js"></script>
 <script src="js/radio.js"></script>
@@ -93,6 +96,7 @@
 <script src="../compartido/cuenta-ui.js"></script>
 <script src="js/voz-rasgos.js"></script>
 <script src="js/enlace.js"></script>
+<script src="js/lab5-datos.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/sensores-analista.js"></script>
 <script src="js/participante-sensores.js"></script>

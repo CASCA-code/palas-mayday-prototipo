@@ -1,0 +1,32 @@
+/* lab5.css — participante solo voz y pantalla de inicio mínima; analista: bandas de color, línea de cara, detalle de voz */
+body.participante #inicio > h1,
+body.participante #inicio > .lead,
+body.participante #inicio > .pasos,
+body.participante #inicio > .campo,
+body.participante #inicio > .exp,
+body.participante #inicio > .mas,
+body.participante #inicio > #i-ajustes,
+body.participante #inicio > #i-empezar,
+body.participante #s-acciones,
+body.participante #s-opciones,
+body.participante #s-escribir,
+body.participante #s-doble,
+body.participante #s-parar,
+body.participante #s-texto { display: none !important; }
+body.participante #inicio { margin-top: 34vh; text-align: center; }
+body.participante #inicio .espera-p { font-size: 22px; font-weight: 400; color: #6b6b6b; letter-spacing: -.01em; margin: 0; }
+body.participante #p-listo { margin-top: 24px; }
+
+body.analista .ctrl3 #a-detener:disabled { display: none; }
+.lienzo .cof[data-canal="cara"] { stroke-opacity: .9; stroke-width: 1.8; }
+.det-habla { margin: 10px 0 4px; }
+.det-habla dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
+.det-habla dt { color: #6b6b6b; }
+.det-habla dd { margin: 0; font-variant-numeric: tabular-nums; }
+.det-palabras { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.det-palabras span { font-variant-numeric: tabular-nums; }
+.det-palabras span b { font-weight: 500; }
+.det-palabras span.baja b { color: #b3261e; }
+.det-palabras small { color: #6b6b6b; margin-left: 4px; }
+body.analista #a-detener[disabled], body.analista .ctrl3 #a-detener:disabled { display: none !important; }
+body.participante #cuenta-slot { display: none !important; }

@@ -189,3 +189,17 @@ Godly (godly.website) hoy redirige con 301 a **Recent** (https://recent.design/?
 | [leeoniya/uPlot](https://github.com/leeoniya/uPlot) | MIT | Gráficas rápidas. Revisado; la gráfica es SVG propio para controlar el estilo. |
 | [neuropsychology/NeuroKit](https://github.com/neuropsychology/NeuroKit) | MIT | Conceptos de limpieza de EDA, SCR y línea base. Ya estaba referenciado. |
 | [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | ISC | Iconos de línea. |
+
+## Pronunciación y fluidez (2026-12-15)
+| Repo / modelo | Licencia | Decisión |
+|---|---|---|
+| [moglearn/pronunciada](https://github.com/moglearn/pronunciada) (build de navegador en HF kimitonatsu/pronunciada) | Código Apache-2.0; modelo de voz ZIPA CC BY 4.0; onnxruntime-web MIT | **Elegido.** Corre en el navegador (WASM), da puntaje por palabra y por sonido. |
+| [facebook/wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) | Apache-2.0 | Alternativa de fonemas CTC; habría que programar alineación y GOP. Más grande sin cuantizar. |
+| [facebook/wav2vec2-xlsr-53-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) | Apache-2.0 | Igual que el anterior. |
+| [YuanGongND/gopt](https://github.com/YuanGongND/gopt) | BSD-3-Clause | Python, GOP con transformer (speechocean762); no corre en el teléfono. |
+| [doheejin/HiPAMA](https://github.com/doheejin/HiPAMA) | BSD-3-Clause | Python, servidor. |
+| [MahmoudAshraf97/ctc-forced-aligner](https://github.com/MahmoudAshraf97/ctc-forced-aligner) | BSD-2-Clause | Python; alineación, no puntaje. |
+| [m-bain/whisperX](https://github.com/m-bain/whisperX) | BSD-2-Clause | Python; tiempos por palabra, no pronunciación. |
+| Montreal Forced Aligner | MIT | Programa de escritorio. |
+| [OpenPronounce/OpenPronounce](https://github.com/OpenPronounce/OpenPronounce) | AGPL-3.0 | Descartado por licencia y porque es servidor. |
+| Whisper timestamps por palabra (transformers.js) | MIT | Útil para tiempos, no mide pronunciación; la fluidez sale del VAD existente. |

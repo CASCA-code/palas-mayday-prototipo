@@ -451,8 +451,27 @@
     if (cambio) html += '<div class="ref"><b>' + (cambio > 0 ? "Subes" : "Bajas") + " a nivel " + prefs.niveles[p.tipo] + "</b> en " + esc(NOMBRE_TIPO[p.tipo]) + ".</div>";
     guardar();
     $("#e-fb").innerHTML = html; $("#e-fb").hidden = false;
+    if (!S.cur.opciones && window.PalasHabla && S.audios && S.audios[S.k + 1] && it.rb) analizarVozApp(S.audios[S.k + 1], it.id, S.cur.voz || {}, texto, M, a);
     $("#e-sig").hidden = false; $("#e-sig").textContent = S.k + 1 < S.plan.length ? "Siguiente" : "Ver resumen";
     if (AUTO) setTimeout(function () { $("#e-sig").click(); }, 150);
+  }
+
+  /* Voz: velocidad, pausas y pronunciación de la respuesta (mismo módulo que el laboratorio, compartido/habla.js). */
+  function analizarVozApp(blob, itemId, g, texto, M, intento) {
+    var Hh = window.PalasHabla;
+    R.aPCM16k(blob).then(function (pcm) {
+      var fl = Hh.fluidez({ texto: texto, latencia_ms: g.inicio_ms != null && S && S.cur && S.cur.t1 != null ? g.inicio_ms - S.cur.t1 : null, pausas: g.pausas || [], inicio_ms: g.inicio_ms, fin_ms: g.fin_ms, voz_ms: g.voz_ms }, pcm, 16000);
+      return Hh.pronunciar(pcm, itemId).then(function (pr) {
+        var cont = M && M.comprension != null ? (M.readback != null ? Math.round(0.6 * M.comprension + 0.4 * M.readback) : M.comprension) : (M ? M.desempeno : null);
+        var c = Hh.combinar(cont, fl, pr && !pr.error ? pr : null);
+        intento.metricas.voz = { ppm: fl.ppm, articulacion_ppm: fl.articulacion_ppm, pausas: fl.pausas, pausa_total_ms: fl.pausa_total_ms, titubeos: fl.titubeos, fluidez: fl.fluidez,
+          pronunciacion: pr && !pr.error ? pr.pronunciacion : null, peores: pr && !pr.error ? pr.peores : null, ingles: c.ingles };
+        var fb = $("#e-fb"); if (!fb || fb.hidden) return;
+        var linea = '<div class="ref voz-app">Velocidad: ' + (fl.ppm == null ? "—" : fl.ppm + " palabras por minuto") + " · pausas: " + (fl.pausas || 0) +
+          (pr && !pr.error ? " · pronunciación: " + pr.pronunciacion + " de 100" + (pr.peores && pr.peores.length ? "<br>Palabras menos claras: " + pr.peores.map(function (w) { return esc(w.palabra) + " " + w.puntaje; }).join(", ") : "") : "") + "</div>";
+        fb.insertAdjacentHTML("beforeend", linea);
+      });
+    }).catch(function () { });
   }
 
   /* Dificultad adaptativa: cada 3 intentos de un tipo, promedio >= 85 sube un nivel; < 50 baja uno. */
@@ -508,6 +527,7 @@
     if (window.PalasCuenta && S && S.audios) PalasCuenta.guardarGrabaciones(S_inicio_id || ("m-" + Date.now().toString(36)), S.audios, "mayday-app").catch(function () { });
     if (window.PalasCuenta) PalasCuenta.subirProgreso(prog).catch(function () { });
     localStorage.setItem(K_PROG, JSON.stringify(prog));
+    if (window.PalasSincronia) PalasSincronia.publicarProgreso(prog);
     if (window.PWA) PWA.practicoHoy();
     var m = prom(S.resultados.map(function (a) { return a.puntaje; }));
     $("#f-resumen").innerHTML = "<b>" + S.resultados.length + " ejercicios</b> · promedio " + m + " de 100<p class=\"nota\">" + (racha() > 1 ? racha() + " días seguidos practicando." : "Primer día de la racha.") + "</p>";
@@ -568,4 +588,19 @@
   }
   window.MAYDAY_APP = { datos: datos, prefs: prefs, plan: function () { return plan; }, empezar: empezar, construirProgreso: construirProgreso };
   if (AUTO && Q.get("go") === "1") setTimeout(empezar, 300);
+
+  /* lab5: ciclo automático con el laboratorio por la sala (?sala=). Perfil del laboratorio -> práctica; avance -> laboratorio. */
+  (function () {
+    var SY = window.PalasSincronia, sala = Q.get("sala");
+    if (!SY) return;
+    window.PALAS_SYNC_ROL = "app";
+    function tomarPerfil(p) {
+      if (!p || validarPerfil(p)) return;
+      if (perfil && perfil.id === p.id) return;
+      localStorage.setItem(K_PERFIL, JSON.stringify(p)); aplicarPerfil(p); try { pintarInicio(); } catch (e) { }
+    }
+    SY.alRecibir(function (m) { if (m.tipo === "sync_perfil") tomarPerfil(m.datos); if (m.tipo === "sync_hola" && datos.ultimo_progreso) SY.publicarProgreso(datos.ultimo_progreso); });
+    window.addEventListener("storage", function (e) { if (e.key === K_PERFIL) { try { tomarPerfil(JSON.parse(e.newValue)); } catch (x) { } } });
+    if (sala) SY.conectar(sala, function (st) { if (st === "conectado") { try { var p = JSON.parse(localStorage.getItem(K_PERFIL)); tomarPerfil(p); } catch (e) { } } });
+  })();
 })();

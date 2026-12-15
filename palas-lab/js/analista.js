@@ -15,8 +15,8 @@
   function mmss(t) { var s = Math.max(0, Math.round(t / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function r1(x) { return x == null ? "—" : Math.round(x * 10) / 10; }
 
-  var ABREV = { ruido: "Ruido", alarma: "Alarmas", saturacion: "Frec. saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión" };
-  var COLOR_EST = { ruido: "#9a9a9a", alarma: "#9a9a9a", saturacion: "#9a9a9a", velocidad: "#9a9a9a", acento: "#9a9a9a", doble_tarea: "#9a9a9a", presion: "#9a9a9a" };
+  var ABREV = { ruido: "Ruido", alarma: "Alarmas", saturacion: "Frec. saturada", velocidad: "Habla rápida", acento: "Acentos", doble_tarea: "Tarea doble", presion: "Presión", enmienda: "Enmienda", emergencia: "Emergencia" };
+  var COLOR_EST = { ruido: "#c98b5a", alarma: "#e0533d", saturacion: "#d9b44a", velocidad: "#5aa6c9", acento: "#6fae6b", doble_tarea: "#a978c4", presion: "#c9a86a", enmienda: "#4f7fe0", emergencia: "#b3261e" };
   var CANALES = [
     { id: "fc", nombre: "Pulso", color: "#c2410c" },
     { id: "cara", nombre: "Cara y ojos", color: "#7c3aed" },
@@ -419,7 +419,7 @@
     var o = [], usados = [];
     A.eventos.filter(function (e) { return e.tipo === "estimulo"; }).sort(function (a, b) { return (a.t0 != null ? a.t0 : a.t) - (b.t0 != null ? b.t0 : b.t); }).forEach(function (e) {
       var t0 = e.t0 != null ? e.t0 : e.t, x0 = xDe(t0, L, R), x1 = xDe(t0 + (e.dur || 1500), L, R);
-      o.push('<rect x="' + x0.toFixed(1) + '" y="' + y + '" width="' + Math.max(3, x1 - x0).toFixed(1) + '" height="' + h + '" class="banda"><title>' + esc(NOMBRE_EST[e.sub]) + "</title></rect>");
+      o.push('<rect x="' + x0.toFixed(1) + '" y="' + y + '" width="' + Math.max(3, x1 - x0).toFixed(1) + '" height="' + h + '" class="banda" style="fill:' + (COLOR_EST[e.sub] || "#111") + ';opacity:.16"><title>' + esc(NOMBRE_EST[e.sub]) + "</title></rect>");
       var nom = ABREV[e.sub] || NOMBRE_EST[e.sub], ancho = nom.length * 6.2;
       var choca = usados.some(function (u) { return x0 < u[1] + 6 && x0 + ancho > u[0]; });
       if (!choca) { usados.push([x0, x0 + ancho]); o.push('<text x="' + (x0 + 2).toFixed(1) + '" y="' + (y - 7) + '" class="ax banda-etq">' + esc(nom) + "</text>"); }
@@ -481,7 +481,7 @@
       if (!A.visibles[c.id]) return;
       var suave = suavizarVista(F.map(function (p) { return { t: p.t, v: p.partes[c.id] }; }), TAU_VISTA);
       var d = lineaContinua(suave, L, R, base, H, 3000);
-      if (d) o.push('<path d="' + d + '" class="cof" stroke="' + c.color + '"/>');
+      if (d) o.push('<path d="' + d + '" class="cof" data-canal="' + c.id + '" stroke="' + c.color + '"/>');
     });
     // micro-movimientos: marcas pequeñas sobre la línea de cara
     if (A.visibles.cara && A.micro && A.micro.length) {
@@ -610,10 +610,34 @@
     var h = '<div class="det-paso"><p><b>Reactivo ' + (p.n + 1) + "</b> · " + esc(LAB.nombres.tipo[b.tipo] || "") + "</p><p class=\"nota\">" + esc(conds) + "</p>";
     if (m.desempeno != null) h += "<p>Desempeño: <b>" + m.desempeno + "</b>" + (m.latencia_ms != null ? " · respuesta en " + (m.latencia_ms / 1000).toFixed(1) + " s" : "") + "</p>";
     if (p.r && p.r.texto) h += '<p class="nota">Dijo: ' + esc(p.r.texto) + "</p>";
-    if (b.rb) h += '<p class="nota">Esperado: ' + esc(b.rb) + "</p>";
+    if (p.enmienda) h += '<p class="nota">Enmienda de último momento: ' + esc(p.enmienda.atc) + "</p>";
+    if (p.enmienda ? p.enmienda.rb : b.rb) h += '<p class="nota">Esperado: ' + esc(p.enmienda ? p.enmienda.rb : b.rb) + "</p>";
+    h += hablaHTML(p);
     if (v) h += '<p class="nota">Voz: F0 ' + (v.f0_media == null ? "—" : v.f0_media + " Hz") + " · jitter " + (v.jitter == null ? "—" : v.jitter + " %") + " · shimmer " + (v.shimmer == null ? "—" : v.shimmer + " %") + " · variación de F0 " + (v.f0_cv == null ? "—" : v.f0_cv + " %") + " · pausas " + (v.pausas || 0) + "</p>";
     if (p.audio || (A.sesionObj && A.sesionObj.audio_ns && A.sesionObj.audio_ns.indexOf(p.n) >= 0)) h += '<button class="sec mini" data-audio="' + p.n + '">Oír la respuesta</button><audio controls data-audio-el hidden></audio>';
     else h += '<p class="mini-nota">Sin grabación de esta respuesta' + (A.demo || A.ejemploCargado ? " (sesión de ejemplo)" : "") + ".</p>";
+    return h + "</div>";
+  }
+  function hablaHTML(p) {
+    var hb = p.habla; if (!hb) return "";
+    var f = hb.fluidez || {}, pr = hb.pron;
+    function v(x, u) { return x == null ? "—" : x + (u || ""); }
+    var filas = [
+      ["Inglés de esta respuesta", hb.ingles == null ? "—" : hb.ingles + " de 100"],
+      ["Datos clave correctos", v(hb.contenido, " de 100")],
+      ["Pronunciación", pr ? v(pr.pronunciacion, " de 100") : ("sin dato" + (hb.pron_nota ? " (" + hb.pron_nota + ")" : ""))],
+      ["Fluidez", v(f.fluidez, " de 100")],
+      ["Velocidad", f.ppm == null ? "—" : f.ppm + " palabras por minuto" + (f.articulacion_ppm != null ? " · " + f.articulacion_ppm + " sin contar pausas" : "") + (f.fuente_palabras && f.fuente_palabras.indexOf("aprox") >= 0 ? " (aprox.)" : "")],
+      ["Pausas", (f.pausas || 0) + (f.pausas ? " · " + (f.pausa_total_ms / 1000).toFixed(1) + " s en total · la más larga " + (f.pausa_max_ms / 1000).toFixed(1) + " s" : "")],
+      ["Tiempo antes de hablar", f.latencia_ms == null ? "no habló" : (f.latencia_ms / 1000).toFixed(1) + " s"],
+      ["Muletillas y repeticiones", (f.muletillas || 0) + " muletillas · " + (f.repeticiones || 0) + " repeticiones"]
+    ];
+    if (p.r && p.r.tarea_doble && p.r.tarea_doble.tipo) { var td = p.r.tarea_doble; filas.push(["Tarea doble (" + td.tipo + ")", (td.correcto ? "correcta" : "no correcta") + " · esperado " + td.esperado + (td.respuesta ? " · dijo: " + td.respuesta : "")]); }
+    var h = '<div class="det-habla"><dl>' + filas.map(function (x) { return "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl>";
+    if (pr && pr.palabras && pr.palabras.length) {
+      h += '<p class="nota" style="margin-top:10px">Pronunciación palabra por palabra' + (pr.cobertura != null ? " · dijo " + pr.cobertura + " % de las palabras esperadas" : "") + "</p><div class=\"det-palabras\">" +
+        pr.palabras.map(function (w) { return '<span class="' + (w.puntaje != null && w.puntaje < 60 ? "baja" : "") + '">' + esc(w.palabra) + " <b>" + (w.puntaje == null ? "—" : w.puntaje) + "</b>" + (w.omitida ? "<small>no se oyó</small>" : "") + "</span>"; }).join("") + "</div>";
+    }
     return h + "</div>";
   }
   function conectarAudio() {
@@ -787,4 +811,28 @@
   E.enviar("a_hola", {});
   if (Q.get("demo") === "1") $("#a-demo-btn").click();
   window.PALAS_ANALISTA = A;
+
+/* lab5: ciclo automático con la app MAYDAY por la sala (?sala=) */
+(function () {
+  var Q2 = new URLSearchParams(location.search), SY = window.PalasSincronia;
+  if (!SY) return;
+  window.PALAS_SYNC_ROL = "lab";
+  var sala = Q2.get("sala");
+  if (sala) SY.conectar(sala);
+  function publicar() { if (A.perfil && !A.ejemploCargado) SY.publicarPerfil(A.perfil); }
+  var finPrevio = window.PALAS_ANALISTA_FIN;
+  window.PALAS_ANALISTA_FIN = function (s, rep, perfil) { if (finPrevio) finPrevio(s, rep, perfil); publicar(); };
+  // la sesión del participante llega por p_sesion_fin; el perfil se arma en analizarTodo
+    var ult = null;
+  setInterval(function () { if (A.terminada && A.perfil && A.perfil.id !== ult) { ult = A.perfil.id; publicar(); } }, 1500);
+  function aplicar(p) {
+    if (!p || D.validarProgreso(p)) return;
+    var d = D.leer(), x = D.aplicarProgreso(d, p);
+    if (x.cambios && x.cambios.length) { try { msg("Avance de la práctica MAYDAY aplicado: " + x.cambios.map(function (c) { return (LAB.nombres.est[c.estimulo] || c.estimulo) + " " + c.de + " a " + c.a; }).join(", ")); } catch (e) { } }
+  }
+  SY.alRecibir(function (m) { if (m.tipo === "sync_progreso") aplicar(m.datos); if (m.tipo === "sync_hola" && A.perfil) publicar(); });
+  window.addEventListener("storage", function (e) { if (e.key === "PALAS_CONTRATO_progreso") { try { aplicar(JSON.parse(e.newValue)); } catch (x) { } } });
+  try { var g = JSON.parse(localStorage.getItem("PALAS_CONTRATO_progreso")); if (g) aplicar(g); } catch (e) { }
+})();
+
 })();

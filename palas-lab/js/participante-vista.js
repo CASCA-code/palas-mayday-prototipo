@@ -25,7 +25,7 @@
   pintar(false);
   setInterval(function () { if (activo && !document.hidden) pintar(true); }, 110);
 
-  var CORTO = { escucha: "Escucha", leer: "Lee", turno: "Responde", grabando: "Responde", pausa: "Espera", proc: "Un momento" };
+  var CORTO = { escucha: "Escucha", leer: "Lee", turno: "Habla", grabando: "Habla", pausa: "Espera", proc: "Un momento" };
   function actualizar() {
     var cls = (est.className.match(/\b(escucha|leer|turno|grabando|pausa|proc)\b/) || [""])[0];
     var txt = est.textContent.trim();
@@ -34,6 +34,7 @@
     activo = cls === "escucha";
     if (!activo) pintar(false);
     var corto = CORTO[cls] || txt;
+    if (corto === "Siguiente") corto = "";
     if (est.getAttribute("data-corto") !== corto) est.setAttribute("data-corto", corto);
     // pregunta de comprensión: se muestra debajo de «Responde»
     var preg = cls === "turno" && txt && !/^Tu turno|^Transmite/.test(txt) ? txt : "";
