@@ -30,3 +30,4 @@ body.analista .ctrl3 #a-detener:disabled { display: none; }
 .det-palabras small { color: #6b6b6b; margin-left: 4px; }
 body.analista #a-detener[disabled], body.analista .ctrl3 #a-detener:disabled { display: none !important; }
 body.participante #cuenta-slot { display: none !important; }
+.lienzo .cof { pointer-events: none; }
