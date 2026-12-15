@@ -22,6 +22,9 @@
 
   var datos = D.leer();
   var Q = new URLSearchParams(location.search);
+  var ROL = window.PALAS_ROL || "lab";
+  var PART = ROL === "participante";
+  function emitir(tipo, datos) { if (window.PalasEnlaceParticipante) { try { window.PalasEnlaceParticipante(tipo, datos); } catch (e) { console.error(e); } } }
 
   // ------------------------------------------------------------------ carga (eje Y, parte 1)
   function carga(conds) {
@@ -99,7 +102,7 @@
     return { id: "s-" + Date.now().toString(36), contrato_sesion: "palas.sesion.v1", propietario_datos: "PALAS", piloto: datos.piloto, demo: !!demo,
       fecha: new Date().toISOString(), inicio_unix_ms: Date.now(), config: cfg, transcripcion: T.modo, items: [], eventos: [], t0: performance.now(), estado: "corriendo" };
   }
-  function ev(tipo, extra) { if (!S) return; var e = { t: Math.round(S.reloj ? S.reloj() : performance.now() - S.t0), tipo: tipo }; for (var k in extra) e[k] = extra[k]; S.eventos.push(e); if (window.PalasEDA && !S.demo) PalasEDA.evento(e, e.t0 != null ? e.t0 : e.t); return e; }
+  function ev(tipo, extra) { if (!S) return; var e = { t: Math.round(S.reloj ? S.reloj() : performance.now() - S.t0), tipo: tipo }; for (var k in extra) e[k] = extra[k]; S.eventos.push(e); if (window.PalasEDA && !S.demo) PalasEDA.evento(e, e.t0 != null ? e.t0 : e.t); emitir("evento", { sesion: S.id, e: e }); return e; }
 
   function audioDe(it, conds) {
     var a = it.audio; if (!a) return null;
@@ -151,6 +154,7 @@
     $("#s-opciones").hidden = true; $("#s-escribir").hidden = true; $("#s-acciones").hidden = true; $("#s-texto").textContent = "";
     var tStep = performance.now();
     step.t_inicio = Math.round(tStep - S.t0);
+    emitir("paso_inicio", { sesion: S.id, n: step.n, item: step.item, tipo: it.tipo, fase: step.fase, conds: conds, carga: step.carga, t: step.t_inicio, cs: it.cs });
     R.setCabina(conds.ruido || 0);
     if (conds.ruido) ev("estimulo", { sub: "ruido", t0: step.t_inicio, dur: null });
     if (conds.doble_tarea) { Doble.start(conds.doble_tarea, $("#s-doble")); ev("estimulo", { sub: "doble_tarea", t0: step.t_inicio, dur: null }); }
@@ -179,6 +183,22 @@
     if (res.pendiente) res.pendiente.then(function (tx) { res.texto = tx.texto; res.confianza = tx.confianza; res.asr_ms = tx.ms; step.m = P.scoreItem(it, res); delete res.pendiente; guardarParcial(); }).catch(function (err) { res.texto = ""; res.error_asr = String(err); step.m = P.scoreItem(it, res); delete res.pendiente; });
     else step.m = P.scoreItem(it, res);
     S.items.push(step);
+    emitir("paso_fin", { sesion: S.id, paso: pasoPublico(step) });
+    if (S.audios && S.audios[step.n] && window.PalasEnlace) {
+      var blob = S.audios[step.n], nn = step.n, ses = S;
+      PalasEnlace.guardarAudio(ses.id, nn, blob);
+      if (window.PalasVoz) PalasVoz.decodificar(blob).then(function (d) {
+        var v = PalasVoz.analizar(d.pcm, d.sr);
+        v.pausas = (res.pausas || []).length; v.pausa_total_ms = (res.pausas || []).reduce(function (a, b) { return a + b; }, 0);
+        step.voz = v; emitir("voz", { sesion: ses.id, n: nn, voz: v });
+      }).catch(function (e) { emitir("voz", { sesion: ses.id, n: nn, voz: null, error: String(e && e.message || e) }); });
+    }
+  }
+  function pasoPublico(step) {
+    var o = JSON.parse(JSON.stringify({ n: step.n, fase: step.fase, item: step.item, conds: step.conds, carga: step.carga, t_inicio: step.t_inicio, t_fin: step.t_fin, m: step.m || null,
+      r: step.r ? { texto: step.r.texto || "", say_again: step.r.say_again || 0, latencia_ms: step.r.latencia_ms, pausas: step.r.pausas || [], opcion: step.r.opcion, tarea_doble: step.r.tarea_doble || null, confianza: step.r.confianza } : null }));
+    o.audio = !!(S && S.audios && S.audios[step.n]);
+    return o;
   }
 
   function opcion(step, it, conds, res, r) {
@@ -188,7 +208,7 @@
       box.innerHTML = orden.map(function (k) { return '<button class="op" data-k="' + k + '">' + esc(it.ops[k]) + "</button>"; }).join("");
       box.hidden = false;
       var t1 = r.t1, lim = conds.presion ? 8000 : 15000, to = setTimeout(function () { done(-1); }, lim);
-      if (Q.get("auto") === "1") setTimeout(function () { done(Math.random() < 0.75 ? it.ok : (it.ok + 1) % 3); }, 900);
+      if (Q.get("auto") === "1" || S.demoVivo) setTimeout(function () { done(Math.random() < 0.75 ? it.ok : (it.ok + 1) % 3); }, 900);
       box.querySelectorAll(".op").forEach(function (b) { b.addEventListener("click", function () { done(+b.dataset.k); }); });
       function done(k) { clearTimeout(to); if (res.opcion != null) return; res.opcion = k; res.latencia_ms = performance.now() - t1; ev("respuesta", { item: it.id, ok: k === it.ok }); box.hidden = true; resolve(); }
     });
@@ -208,7 +228,7 @@
     if (modo === "escribir") { $("#s-escribir").hidden = false; listoP = new Promise(function (ok) { S._listo = ok; }); }
     var wsOn = false;
     if (modo === "webspeech") wsOn = T.iniciarWS(function (txt) { $("#s-texto").textContent = txt; });
-    if (Q.get("auto") === "1" && modo === "escribir") setTimeout(function () { var ta = $("#s-escribir textarea"); if (ta) ta.value = simularRespuesta(it, conds); R.detener(); if (S._listo) { S._listo(); S._listo = null; } }, 1800);
+    if ((Q.get("auto") === "1" || S.demoVivo) && modo === "escribir") setTimeout(function () { var ta = $("#s-escribir textarea"); if (ta) ta.value = simularRespuesta(it, conds); R.detener(); if (S._listo) { S._listo(); S._listo = null; } }, 1800);
     var g;
     try { g = await R.grabar({ maxMs: maxMs, silencioMs: it.tipo === "D" ? 2200 : 1500, sinVozMs: modo === "escribir" ? maxMs : 9000, onNivel: setNivel, onInicio: function () { ev("respuesta_inicio", { item: it.id }); setEstado("Grabando", "grabando"); } }); }
     catch (err) { g = { inicio_ms: null, pausas: [], error: String(err) }; }
@@ -244,7 +264,9 @@
 
   async function correrSesion(cfg) {
     show("sesion");
-    S = nuevaSesion(cfg, false); S.audios = {};
+    S = nuevaSesion(cfg, !!(cfg.demoVivo)); S.audios = {}; S.demoVivo = !!cfg.demoVivo; S.origen = PART ? "participante" : "lab";
+    emitir("sesion_inicio", { sesion: S.id, inicio_unix_ms: S.inicio_unix_ms, config: cfg, demo: S.demo, alias: datos.piloto.alias || "", transcripcion: T.modo });
+    var tickEstado = PART ? setInterval(function () { if (!S || S.estado !== "corriendo") return; emitir("reloj", { sesion: S.id, t: Math.round(performance.now() - S.t0), estado: $("#s-estado").textContent, fase: $("#s-fase").textContent, num: $("#s-num").textContent }); }, 1000) : null;
     var pick = Picker(cfg), total = cfg.duracion_min * 60000, n = 0;
     $("#s-total").textContent = cfg.duracion_min + " min";
     var reloj = setInterval(function () { var s = Math.round((performance.now() - S.t0) / 1000); $("#s-reloj").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); $("#s-barra").style.width = clamp(100 * (performance.now() - S.t0) / total, 0, 100) + "%"; }, 500);
@@ -263,7 +285,7 @@
       setEstado("Siguiente", "pausa");
       await sleep(1300);
     }
-    clearInterval(reloj);
+    clearInterval(reloj); if (tickEstado) clearInterval(tickEstado);
     S.duracion_real_ms = Math.round(performance.now() - S.t0);
     if (S.eda_fuente) { var cap = PalasEDA.detener(); S.eda_muestras = cap.muestras; }
     setEstado("Calculando el reporte", "proc");
@@ -274,6 +296,8 @@
 
   function terminar() {
     S.estado = "terminada";
+    if (PART) { terminarParticipante(); return; }
+    if (!$("#reporte")) { terminarSinReporte(); return; }
     var audios = S.audios; delete S.audios;
     var rep = analizar(S);
     S.resumen = rep.resumen;
@@ -290,6 +314,31 @@
       PalasCuenta.subirSesion(S, perfil).then(function (x) { if (x.ok) $("#r-enviado").textContent = ($("#r-enviado").textContent + " Sesión guardada en tu cuenta PALAS.").trim(); }).catch(function () { });
     }
     pintarReporte(S, rep, perfil);
+  }
+
+  /* Pantalla del participante: no muestra resultados de estrés. Guarda la sesión igual que el laboratorio
+     y manda la sesión completa (sin audios) al analista, que calcula el reporte y el perfil. */
+  function terminarParticipante() {
+    var audios = S.audios || {};
+    var copia = JSON.parse(JSON.stringify(S, function (k, v) { return k === "audios" ? undefined : v; }));
+    copia.audio_ns = Object.keys(audios).map(Number);
+    datos.sesiones.push(copia); D.guardar(datos);
+    S.audios = audios;
+    emitir("sesion_fin", { sesion: copia });
+    show("fin");
+    var f = $("#f-resumen-p"); if (f) f.textContent = S.demo ? "Fin de la sesión de ejemplo." : "Gracias. La sesión terminó.";
+  }
+
+  /* Pantalla del analista: guarda la sesión y el perfil; la pantalla los dibuja con PALAS_LAB. */
+  function terminarSinReporte() {
+    var audios = S.audios; delete S.audios;
+    var rep = analizar(S);
+    S.resumen = rep.resumen;
+    var perfil = construirPerfil(S, rep);
+    S.perfil_id = perfil.id;
+    datos.sesiones.push(S); datos.perfiles.push(perfil); D.guardar(datos);
+    S.audios = audios;
+    if (window.PALAS_ANALISTA_FIN) window.PALAS_ANALISTA_FIN(S, rep, perfil);
   }
 
   // ------------------------------------------------------------------ análisis
@@ -589,11 +638,17 @@
   $("#s-sayagain").addEventListener("click", function () { if (!S) return; S._sa = true; R.detener(); soltarListo(); });
   $("#s-listo").addEventListener("click", function () { R.detener(); soltarListo(); });
   $("#s-parar").addEventListener("click", function () { if (S) { S.estado = "detenida"; R.detener(); soltarListo(); } });
+  window.PALAS_LAB_CONTROL = {
+    parar: function () { if (S && S.estado === "corriendo") { S.estado = "detenida"; R.detener(); soltarListo(); return true; } return false; },
+    marcar: function (nota) { if (!S || S.estado !== "corriendo") return null; S.marcas = S.marcas || []; var m = ev("marca", { nota: nota || "" }); S.marcas.push(m); return m; }
+  };
   $("#r-inicio").addEventListener("click", function () { pintarInicio(); show("inicio"); });
 
   pintarInicio(); show("inicio");
-  if (Q.get("demo") === "1") sesionDemo(leerConfig());
-  window.PALAS_LAB = { analizar: analizar, get S() { return S; } };
+  if (Q.get("demo") === "1" && !PART) sesionDemo(leerConfig());
+  window.PALAS_LAB = { analizar: analizar, construirPerfil: construirPerfil, pintarReporte: pintarReporte, sesionDemo: function (cfg) { sesionDemo(cfg || leerConfigSeguro()); }, leerConfig: function () { return leerConfigSeguro(); }, byId: byId,
+    nombres: { est: NOMBRE_EST, hab: NOMBRE_HAB, cat: NOMBRE_CAT, tipo: TIPO_NOMBRE }, correrSesion: correrSesion, get S() { return S; }, datos: function () { return datos; }, terminada: function () { return S && S.estado !== "corriendo"; } };
+  function leerConfigSeguro() { try { return leerConfig(); } catch (e) { return { duracion_min: 3, exposicion: JSON.parse(JSON.stringify(datos.exposicion)), seg_por_item_aprox: 30, sensor: "ninguno" }; } }
 
   // cuenta PALAS + consentimiento + identidad
   if (window.PalasCuenta) {

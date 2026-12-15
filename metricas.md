@@ -66,3 +66,41 @@ Escala 0–100, salvo que diga otra unidad. Las fórmulas son las del código; l
 - Los pesos del desempeño y del índice salen del diseño, no de datos. Con los 20 pilotos hay que revisar si el orden de dificultad coincide con lo que ellos sienten.
 - La dicción sin confianza del reconocedor es una aproximación; Whisper no da confianza por palabra en esta versión.
 - La latencia en MAYDAY incluye el tiempo de tocar el botón; no se compara con la del laboratorio.
+
+## 7. Pantalla del analista: índice de estrés fusionado en el tiempo (2026-12-15)
+
+Se calcula en `palas-lab/js/analista.js` cada segundo, en vivo. La misma fórmula se ve en la pantalla, dentro de «Detalle».
+
+Cofactores c: pulso (banda Bluetooth; si no hay, pulso por cámara), cara y ojos, voz, sudoración (EDA) e idioma.
+
+1. Cada cofactor se compara con su línea base de esta sesión (los primeros reactivos, fase «base»):
+
+   z_c(t) = (x_c(t) − μ_c) / σ_c
+
+   μ_c es la mediana de la base. σ_c es la desviación de la base, con un piso: la dispersión típica de toda la sesión (desviación absoluta mediana × 1.4826). Así una base muy quieta no manda todo a 0 o 100.
+
+2. Se pasa a 0–100 con una logística. En la media de la base vale 50:
+
+   s_c(t) = 100 / (1 + e^(−z_c(t)))
+
+3. Índice fusionado: media ponderada de los cofactores con dato en ese momento, D(t). Si falta un sensor, su peso se reparte entre los demás:
+
+   F(t) = Σ_{c ∈ D(t)} w_c · s_c(t) / Σ_{c ∈ D(t)} w_c
+
+   Pesos de inicio, **no calibrados** y editables en «Detalle»: pulso 20, cara y ojos 15, voz 20, sudoración 20, idioma 25.
+
+4. Suavizado EMA con constante de tiempo τ (4 s de inicio, editable). La línea gruesa es Î:
+
+   Î(t) = Î(t−1) + α · (F(t) − Î(t−1)),   α = 1 − e^(−1/τ)
+
+Qué entra en cada cofactor:
+
+- **Pulso:** latidos por minuto. Más alto que la base sube.
+- **Cara y ojos:** tensión facial (promedio de ceño, labios apretados, ojos entrecerrados y comisuras hacia abajo, de los blendshapes de MediaPipe Face Landmarker), ritmo de parpadeo y desvío de la mirada. Cada uno con su z; el canal es el promedio de los que haya.
+- **Voz:** jitter, shimmer, variación de F0 y pausas de la grabación, más titubeos del puntaje. Sin grabación (modo escribir o demo) se usan titubeos y pausas.
+- **Sudoración:** parte fásica de la EDA (señal limpia menos tónica), a 2 Hz.
+- **Idioma:** deterioro por reactivo (sección 2), invertido porque ya sube cuando el inglés empeora.
+
+Latencia: la sudoración (SCR) empieza 1 a 5 s después del estímulo, y el pulso responde en unos segundos. La línea en vivo no se adelanta: muestra la respuesta cuando ocurre. La latencia se usa para atribuir: un SCR cuenta como respuesta a un estímulo si empieza entre 1 s y 5 s + L después de él, y el ranking «Lo que más te estresa» compara el promedio de Î en los 10 s previos al estímulo con el promedio desde su inicio hasta su fin más L. L = 5 s de inicio, editable.
+
+Puntos críticos: picos de Î sobre el umbral (70 de inicio) con subida de 8 o más, cruces del umbral, SCR ligados a un estímulo y marcas del analista.

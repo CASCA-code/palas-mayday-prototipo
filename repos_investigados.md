@@ -173,3 +173,19 @@ Godly (godly.website) hoy redirige con 301 a **Recent** (https://recent.design/?
 | [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) | Análisis de sistemas de diseño de marcas conocidas en formato DESIGN.md. |
 | [radix-ui/themes](https://github.com/radix-ui/themes) · [geist-org/geist-ui](https://github.com/geist-org/geist-ui) | Sistemas sobrios (Radix, Geist de Vercel) con escalas de color y tipografía definidas. |
 | [Notas de Refactoring UI (gist)](https://gist.github.com/selcukcihan/b9418596a98abfcd4bbc622550820cc5) | Reglas concretas: jerarquía por peso y color, menos bordes, espaciado consistente. |
+
+## Laboratorio: analista y participante (2026-12-15)
+
+| Repo | Licencia | Para qué |
+|---|---|---|
+| [google-ai-edge/mediapipe](https://github.com/google-ai-edge/mediapipe) · `@mediapipe/tasks-vision` 0.10.21 | Apache-2.0 | Face Landmarker en el navegador: blendshapes de expresión, parpadeo y mirada; puntos de la frente para el pulso por cámara. Se carga desde jsDelivr, no se guarda en el repo. |
+| [justadudewhohacks/face-api.js](https://github.com/justadudewhohacks/face-api.js) | MIT | Alternativa revisada para expresión facial. No se usa. |
+| [Rouast-Labs/vitallens.js](https://github.com/Rouast-Labs/vitallens.js) | MIT | rPPG en el navegador. Revisado; es grande. Se usa un cálculo propio (verde de la frente, FFT). |
+| [ThomasAquinas14/pulsecanvas](https://github.com/ThomasAquinas14/pulsecanvas) | MIT | Referencia de rPPG en canvas. |
+| [prouast/heartbeat-js](https://github.com/prouast/heartbeat-js) | GPL-3.0 | Descartado por licencia. |
+| [meyda/meyda](https://github.com/meyda/meyda) | MIT | Rasgos de audio. Revisado; jitter y shimmer se calculan con código propio (`voz-rasgos.js`). |
+| [ianprime0509/pitchy](https://github.com/ianprime0509/pitchy) | 0BSD | Detección de tono. Revisado; el tono propio usa autocorrelación. |
+| [peterkhayes/pitchfinder](https://github.com/peterkhayes/pitchfinder) | sin licencia | Descartado por falta de licencia. |
+| [leeoniya/uPlot](https://github.com/leeoniya/uPlot) | MIT | Gráficas rápidas. Revisado; la gráfica es SVG propio para controlar el estilo. |
+| [neuropsychology/NeuroKit](https://github.com/neuropsychology/NeuroKit) | MIT | Conceptos de limpieza de EDA, SCR y línea base. Ya estaba referenciado. |
+| [lucide-icons/lucide](https://github.com/lucide-icons/lucide) | ISC | Iconos de línea. |

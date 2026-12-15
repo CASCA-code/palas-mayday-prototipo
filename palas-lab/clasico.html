@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<title>PALAS · Laboratorio de estrés</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/app/apple-180.png">
+<link rel="stylesheet" href="lab.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%232a0c0c%22/%3E%3Ctext x=%228%22 y=%2212%22 font-size=%2211%22 text-anchor=%22middle%22 fill=%22%23f1e6d2%22%3EP%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="marca"><span class="logo">PALAS</span><span class="sub">Laboratorio de estrés · aviación · idioma</span></header>
+
+<main>
+<section id="inicio" class="pantalla">
+  <h1>Sesión de laboratorio</h1>
+  <p class="lead">El sistema conduce la sesión solo. Vas a oír instrucciones de ATC con ruido, alarmas, frecuencia saturada, acentos y prisa. Contesta por voz en inglés, como en el radio.</p>
+  <ul class="pasos">
+    <li>Usa audífonos con micrófono. Sin audífonos, el ruido entra al micrófono.</li>
+    <li>Busca un lugar donde puedas hablar fuerte.</li>
+    <li>Cuando veas <b>Tu turno</b>, transmite. Si no entendiste, toca <b>Say again</b> o dilo.</li>
+  </ul>
+  <div class="campo"><label for="i-alias">Piloto (alias)</label><input id="i-alias" autocomplete="off" placeholder="Ej. Capitán R."></div>
+  <div class="campo"><label for="i-dur">Duración</label>
+    <select id="i-dur"><option value="3">3 min (prueba)</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></div>
+  <div class="campo"><label for="i-trans">Transcripción</label>
+    <select id="i-trans"><option value="auto">Automática</option><option value="webspeech">Reconocimiento del navegador</option><option value="whisper">Whisper en el teléfono (sin internet)</option><option value="whisper-atc">Whisper afinado con radio ATC (experimental)</option><option value="escribir">Escribir lo que dije</option></select>
+    <button class="sec mini" id="i-whisper" type="button">Precargar Whisper</button></div>
+  <div class="campo"><label for="i-sensor">Sensor de sudoración (EDA)</label>
+    <select id="i-sensor"><option value="ninguno">Ninguno</option><option value="simulado">Simulado (prueba sin sensor)</option><option value="bluetooth">Bluetooth (ESP32 + GSR)</option><option value="serial">USB serial (Arduino + GSR, solo computadora)</option><option value="csv">Lo importo en CSV al final</option></select></div>
+  <div class="nota" id="i-ajustes" hidden></div>
+  <div class="exp"><span class="exp-t">Nivel de cada estímulo</span><div id="i-exp"></div></div>
+  <div id="cuenta-slot"></div>
+  <details class="mas" id="i-identidad"><summary>Constancia: verificar identidad (una vez)</summary>
+    <p class="nota">Para la constancia, PALAS confirma una sola vez quién eres: número de licencia y una foto. Se guarda en el almacén privado de PALAS y solo lo ve PALAS.</p>
+    <label class="chk"><input type="checkbox" id="id-cons"> Acepto que PALAS use mi número de licencia y mi foto solo para verificar mi identidad en la constancia.</label>
+    <div class="campo"><label for="id-lic">Número de licencia</label><input id="id-lic" autocomplete="off"></div>
+    <div class="campo"><label for="id-foto">Foto (puedes tomarla con la cámara)</label><input id="id-foto" type="file" accept="image/*" capture="user"></div>
+    <button type="button" class="sec" id="id-enviar">Enviar para revisión</button>
+    <p class="msg" id="id-msg" role="status"></p>
+  </details>
+  <button id="i-empezar" class="pri">Empezar sesión</button>
+  <button id="i-demo" class="sec">Ver un reporte de demostración</button>
+  <p class="msg" id="i-msg" role="status"></p>
+  <details class="mas"><summary>Datos y conexión con MAYDAY</summary>
+    <p>Los datos son de PALAS y se quedan en este teléfono hasta que los exportes.</p>
+    <button id="i-progreso-local" class="sec">Leer avance de MAYDAY en este teléfono</button>
+    <label class="sec file">Importar avance de MAYDAY (.json)<input type="file" id="i-progreso-arch" accept="application/json"></label>
+    <button id="i-exportar" class="sec">Exportar todos los datos PALAS</button>
+    <button id="i-ultima" class="sec" hidden>Ver la última sesión</button>
+  </details>
+</section>
+
+<section id="sesion" class="pantalla" hidden>
+  <div class="s-top"><span>Reactivo <b id="s-num">1</b></span><span id="s-fase" class="fase">Línea base</span><span><b id="s-reloj">0:00</b> / <span id="s-total">30 min</span></span></div>
+  <div class="s-barra"><span id="s-barra"></span></div>
+  <div class="s-card">
+    <div class="s-meta"><span>Tu indicativo</span><b id="s-cs">—</b><span id="s-tipo" class="chip"></span></div>
+    <div id="s-tarjeta" class="tarjeta" hidden></div>
+    <div id="s-estado" class="estado">Preparando</div>
+    <div id="s-cuenta" class="cuenta"></div>
+    <div class="vu"><span id="s-vu"></span></div>
+    <div id="s-texto" class="texto" aria-live="polite"></div>
+    <div id="s-opciones" class="opciones" hidden></div>
+    <div id="s-escribir" class="escribir" hidden><label for="s-ta">Escribe en inglés lo que transmitiste</label><textarea id="s-ta" rows="3"></textarea></div>
+    <div id="s-acciones" class="acciones" hidden><button id="s-sayagain" class="sec">Say again</button><button id="s-listo" class="pri">Listo</button></div>
+  </div>
+  <div id="s-doble" class="doble" hidden></div>
+  <button id="s-parar" class="link">Terminar la sesión ahora</button>
+</section>
+
+<section id="reporte" class="pantalla" hidden>
+  <h1>Reporte de la sesión</h1>
+  <p class="aviso" id="r-demo" hidden>Datos simulados para ver cómo se ve el reporte. No son de un piloto real.</p>
+  <div class="kpis" id="r-head"></div>
+  <h2>Estrés en el tiempo</h2>
+  <p class="nota">Arriba, cuándo sonó cada estímulo. En medio, la carga de estímulos (área) y el índice de estrés del laboratorio (línea). Abajo, el desempeño de cada reactivo y, si hubo sensor, la sudoración (EDA) con una marca en cada respuesta (SCR).</p>
+  <div id="r-timeline" class="panel"></div>
+  <section id="r-eda-sec" hidden><h2>Sudoración (EDA)</h2><div id="r-eda" class="panel"></div></section>
+  <h2>Qué estímulo te afecta más</h2>
+  <div id="r-estimulos" class="panel"></div>
+  <h2>Habilidades de idioma</h2>
+  <div id="r-habilidades" class="panel"></div>
+  <h2>Perfil de áreas de oportunidad</h2>
+  <ol id="r-areas" class="areas"></ol>
+  <ul id="r-conteos" class="conteos"></ul>
+  <div class="acc-r">
+    <button id="r-enviar" class="pri">Enviar perfil a MAYDAY en este teléfono</button>
+    <button id="r-descargar" class="sec">Descargar perfil (.json)</button>
+    <button id="r-sesion" class="sec">Descargar sesión completa</button>
+    <label class="sec file">Importar sudoración EDA (.csv)<input type="file" id="r-eda-csv" accept=".csv,text/csv"></label>
+    <label class="sec file">Integrar datos de simulador (.json)<input type="file" id="r-sim" accept="application/json"></label>
+    <a class="sec" href="../mayday-app/index.html">Abrir MAYDAY</a>
+  </div>
+  <p class="msg" id="r-enviado" role="status"></p>
+  <h2>Reactivo por reactivo</h2>
+  <div id="r-items" class="items"></div>
+  <details class="mas"><summary>Ver el perfil JSON</summary><pre id="r-json"></pre></details>
+  <button id="r-inicio" class="link">Volver al inicio</button>
+</section>
+</main>
+<footer class="pie">PALAS · Datos propiedad de PALAS · Prototipo 0.1, no certificado</footer>
+<script src="js/banco.js"></script>
+<script src="js/puntaje.js"></script>
+<script src="js/radio.js"></script>
+<script src="js/transcribir.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/eda.js"></script>
+<script src="js/eda-nativo.js"></script>
+<script src="../compartido/palas-config.js"></script>
+<script src="../vendor/supabase/supabase.min.js"></script>
+<script src="../compartido/cuenta.js"></script>
+<script src="../compartido/cuenta-ui.js"></script>
+<script src="js/lab.js"></script>
+<script src="../compartido/pwa.js"></script>
+<script>if (window.PWA) PWA.registrar();</script>
+</body>
+</html>
