@@ -31,3 +31,4 @@ body.analista .ctrl3 #a-detener:disabled { display: none; }
 body.analista #a-detener[disabled], body.analista .ctrl3 #a-detener:disabled { display: none !important; }
 body.participante #cuenta-slot { display: none !important; }
 .lienzo .cof { pointer-events: none; }
+.gsr-usb { margin-top: 14px; }

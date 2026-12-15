@@ -55,6 +55,20 @@ async def main():
         print("fin:", await a.evaluate("JSON.stringify({pasos: PALAS_ANALISTA.pasos.length, cara: PALAS_ANALISTA.sensores.cara.length, perfil: !!PALAS_ANALISTA.perfil, items: PALAS_ANALISTA.pasos.map(function(p){var h=p.habla||{}; var f=h.fluidez||{}; return [p.item, Object.keys(p.conds||{}).join('+')||'base', (p.r&&p.r.texto)||'', 'ing='+h.ingles, 'pron='+(h.pron&&h.pron.pronunciacion), 'ppm='+f.ppm, 'pausas='+f.pausas, 'dt='+(p.r&&p.r.tarea_doble?p.r.tarea_doble.tipo+':'+p.r.tarea_doble.correcto:'')]})})"))
         print("part fin:", await pp.evaluate("[].slice.call(document.querySelectorAll('.pantalla')).filter(function(e){return !e.hidden}).map(function(e){return e.id}).join(',')"))
         await a.screenshot(path=OUT + "analista_fin.png")
+        try:
+            d = a.locator("summary", has_text="Detalle")
+            if await d.count(): await d.first.click()
+            pasos = a.locator("[data-paso]")
+            print("detalle pasos clicables:", await pasos.count())
+            if await pasos.count():
+                idx = await a.evaluate("PALAS_ANALISTA.pasos.findIndex(function(p){return p.habla && p.habla.pron && p.habla.pron.pronunciacion > 0})")
+                await pasos.nth(max(0, idx)).evaluate("e => e.dispatchEvent(new MouseEvent(\"click\", {bubbles: true}))")
+            await a.wait_for_timeout(800)
+            print("detalle:", " ".join((await a.inner_text("#a-detalle")).split())[:1200])
+            await a.locator("#a-detalle").scroll_into_view_if_needed()
+            await a.screenshot(path=OUT + "analista_detalle.png")
+        except Exception as e:
+            print("detalle error", e)
         print("ERRORES:", errs[:15])
         await b1.close(); await b2.close()
 asyncio.run(main())

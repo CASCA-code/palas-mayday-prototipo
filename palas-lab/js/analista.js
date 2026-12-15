@@ -835,4 +835,25 @@
   try { var g = JSON.parse(localStorage.getItem("PALAS_CONTRATO_progreso")); if (g) aplicar(g); } catch (e) { }
 })();
 
+
+  /* lab5: Grove GSR + Arduino UNO por USB (Web Serial). Un botón en Detalle. Líneas "ms,raw" a 115200. */
+  (function () {
+    var b = document.querySelector("#a-gsr"), m = document.querySelector("#a-gsr-msg");
+    if (!b) return;
+    if (!navigator.serial) { b.disabled = true; m.textContent = "Este navegador no tiene Web Serial. Usa Chrome o Edge en la laptop."; return; }
+    var conectado = false;
+    b.onclick = async function () {
+      if (conectado) return;
+      m.textContent = "Elige el puerto del Arduino…";
+      await SN.conectarEDA("serial", function () { return A.inicio_unix_ms ? Date.now() - A.inicio_unix_ms : 0; });
+      var st = SN.estado.eda;
+      if (st.estado === "conectado") { conectado = true; b.textContent = "Sensor de sudoración conectado"; A.edaFuente = "serial"; }
+      m.textContent = st.estado === "conectado" ? "" : ("No se conectó: " + (st.error || st.estado));
+    };
+    setInterval(function () {
+      if (!conectado) return;
+      var ms = SN.estado.eda.muestras, u = ms.length ? ms[ms.length - 1] : null;
+      m.textContent = ms.length ? (ms.length + " muestras" + (u ? " · " + u.us.toFixed(2) + " µS (sin calibrar)" : "")) : "Esperando datos del Arduino…";
+    }, 1000);
+  })();
 })();
