@@ -32,5 +32,5 @@
   if (PWA.esIOS() && !PWA.instalada()) $("#r-ios").hidden = false;
   if (practicado) PWA.practicoHoy();
   var av = $("#h-aviso");
-  if (av && PWA.tocaRecordatorio(practicado)) { av.hidden = false; av.textContent = "Hoy todavía no practicas. Son 10 minutos."; }
+  if (av && PWA.tocaRecordatorio(practicado)) { av.hidden = false; av.textContent = "Hoy todavía no practicas."; }
 })();

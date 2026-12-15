@@ -106,3 +106,10 @@ Otros límites de iPhone: el audio solo arranca tras un toque (ya se hace así);
 - El laboratorio usa los mismos colores y tipografías. Los iconos de la app instalada ahora son la pantalla «COM».
 - Cachés del service worker: `ingles-radio-v3` y `palas-lab-v2`.
 - Capturas antes/después: `capturas/ui_v3_*.png`. Repos consultados: `repos_investigados.md`.
+
+## Cambio del 2026-12-15: estilo C «reproductor de audio»
+- Nico eligió el estilo C de `/estilos/`. La app del teléfono y el laboratorio usan ahora fondo #0e0e10, superficies #1a1a1e y #242429, texto #f4f4f2, botón principal blanco en píldora y la tipografía Hanken Grotesk (`fonts/hanken.woff2`). Sustituye a la v3 «panel de radio».
+- Inicio: tarjeta de sesión con forma de onda decorativa (no representa audio), botón «Empezar», lista «A continuación» sin numeración y lecturas de áreas de oportunidad con los valores reales del perfil. Ejercicio: reproductor con forma de onda y botón redondo; opciones numéricas en cuadrícula 2×2.
+- Se quitó «· 10 min» del botón y «Son 10 minutos» del aviso diario, porque eran estimaciones (1 min por ejercicio), no datos medidos.
+- Cachés del service worker: `ingles-radio-v4` y `palas-lab-v3`. Colores del manifest y theme-color: #0e0e10.
+- Capturas: `capturas/ui_c_*.png` (`tools/capturas_ui_c.py`, `tools/capturas_ui_c_lab.py`).

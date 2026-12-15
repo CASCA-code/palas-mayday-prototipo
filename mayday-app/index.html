@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1b1f23">
+<meta name="theme-color" content="#0e0e10">
 <title>Práctica de inglés de radio</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231b1f23'/%3E%3Crect x='3' y='8' width='26' height='16' rx='2' fill='%230b0c0d'/%3E%3Ctext x='16' y='20.5' font-family='monospace' font-size='11' font-weight='700' text-anchor='middle' fill='%23f2a93b'%3ECOM%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0e10'/%3E%3Cg fill='%23f4f4f2'%3E%3Crect x='6' y='13' width='3' height='6' rx='1.5'/%3E%3Crect x='11' y='9' width='3' height='14' rx='1.5'/%3E%3Crect x='16' y='5' width='3' height='22' rx='1.5'/%3E%3Crect x='21' y='10' width='3' height='12' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/app/apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,19 +14,27 @@
 <body>
 <div class="app">
 <header class="top">
-  <div class="marca"><span class="logo" aria-hidden="true"></span><span>Inglés de radio</span></div>
-  <div class="racha" id="h-racha" aria-label="Días seguidos"></div>
+  <div class="marca"><span>Inglés de radio</span><span class="racha" id="h-racha" aria-label="Días seguidos"></span></div>
+  <button type="button" class="icono-btn" id="h-ajustes" aria-label="Cuenta y ajustes"><span class="ico ico-settings" aria-hidden="true"></span></button>
 </header>
 
 <main id="hoy" class="pantalla">
   <p class="aviso-dia" id="h-aviso" hidden></p>
-  <section class="hero" id="h-perfil"></section>
+
+  <section class="ahora">
+    <p class="sub" id="h-sesion">Sesión de hoy</p>
+    <h1>Práctica<br>de radio</h1>
+    <div class="onda onda-inicio" id="h-onda" aria-hidden="true"></div>
+    <div class="meta-sesion"><span id="h-meta"></span><span id="h-rep-mini"></span></div>
+    <button class="btn play" id="h-empezar"><span class="ico ico-play" aria-hidden="true"></span>Empezar</button>
+  </section>
 
   <section class="bloque">
-    <div class="bloque-cab"><h2>Hoy</h2><span class="meta" id="h-meta"></span></div>
+    <div class="bloque-cab"><h2>A continuación</h2><span class="meta" id="h-plan-nota"></span></div>
     <ol class="plan" id="h-plan"></ol>
-    <button class="btn primario grande" id="h-empezar"><span class="ico ico-play" aria-hidden="true"></span>Empezar · <span id="h-min">10</span> min</button>
   </section>
+
+  <section class="bloque" id="h-perfil"></section>
 
   <section class="bloque">
     <div class="bloque-cab"><h2>Tus habilidades</h2></div>
@@ -40,7 +48,7 @@
 
   <section class="bloque" id="h-recordatorio"></section>
 
-  <details class="ajustes">
+  <details class="ajustes" id="h-ajustes-caja">
     <summary><span class="ico ico-settings" aria-hidden="true"></span>Cuenta y ajustes</summary>
     <div id="cuenta-slot"></div>
     <label class="chk"><input type="checkbox" id="h-cons-mayday"> Autorizo que la app lea mis áreas de oportunidad de mi cuenta.</label>
@@ -66,12 +74,18 @@
     <div class="prog" role="progressbar" aria-label="Avance"><span id="e-barra"></span></div>
     <span class="e-num" id="e-num"></span>
   </div>
-  <div class="e-cab"><span class="chip" id="e-tipo"></span><span class="chip suave" id="e-nivel"></span></div>
+  <section class="pista" id="e-pista">
+    <p class="sub" id="e-pista-sub">Transmisión</p>
+    <div class="onda" id="e-onda" aria-hidden="true"></div>
+    <div class="onda-pie"><span id="e-tipo"></span><span id="e-nivel"></span></div>
+    <div class="controles">
+      <button class="audio" id="e-play" aria-label="Escuchar"><span class="audio-ico"><span class="ico ico-play" aria-hidden="true"></span></span><span class="audio-t">Escuchar</span></button>
+    </div>
+    <p class="cond" id="e-cond"></p>
+  </section>
   <h1 id="e-titulo"></h1>
   <p class="instr" id="e-instr"></p>
   <div class="card-dato" id="e-tarjeta" hidden></div>
-  <button class="audio" id="e-play"><span class="audio-ico"><span class="ico ico-volume" aria-hidden="true"></span></span><span>Escuchar</span></button>
-  <p class="cond" id="e-cond"></p>
   <div class="opciones" id="e-opciones" hidden></div>
   <div id="e-voz" hidden>
     <button class="mic" id="e-mic"><span class="ico ico-mic" aria-hidden="true"></span><span>Toca para hablar</span></button>

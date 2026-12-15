@@ -159,28 +159,40 @@
     return n;
   }
   var plan = null;
+  /* Mini forma de onda decorativa por tipo (siempre la misma para cada tipo). */
+  function miniOnda(tipo) { var semilla = 0; String(tipo).split("").forEach(function (c) { semilla = (semilla * 31 + c.charCodeAt(0)) % 9973; }); var o = ""; for (var i = 0; i < 5; i++) { semilla = (semilla * 9301 + 49297) % 233280; o += '<i style="height:' + Math.round(6 + 14 * semilla / 233280) + 'px"></i>'; } return o; }
+  /* Forma de onda decorativa del reproductor. No representa el audio: solo indica si ya sonó. */
+  function pintarOnda(el, sono) { if (el.childNodes.length !== 48) { var o = "", semilla = 17; for (var i = 0; i < 48; i++) { semilla = (semilla * 9301 + 49297) % 233280; var env = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.55)); o += '<i style="height:' + Math.round(6 + 70 * (semilla / 233280) * env) + 'px"></i>'; } el.innerHTML = o; } Array.prototype.forEach.call(el.children, function (b) { b.className = sono ? "on" : ""; }); }
   function puntos(n) { var o = ""; for (var i = 1; i <= 5; i++) o += '<i class="' + (i <= n ? "on" : "") + '"></i>'; return '<div class="puntos" aria-label="Nivel ' + n + ' de 5">' + o + "</div>"; }
   function pintarInicio() {
     var r = racha();
-    $("#h-racha").innerHTML = r ? '<span class="ico ico-flame" aria-hidden="true"></span>' + r + (r === 1 ? " día" : " días") : "";
+    $("#h-racha").innerHTML = r ? "· " + r + (r === 1 ? " día seguido" : " días seguidos") : "";
     if (perfil) {
       var areas = (perfil.areas_de_oportunidad || []).slice(0, 3);
       var deb = estimulosDebiles();
-      $("#h-perfil").innerHTML = '<div class="etq">Tus áreas de oportunidad · ' + esc(new Date(perfil.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" })) + (perfil.demo ? " · ejemplo" : "") + "</div>" +
-        "<h1>Esto es lo que toca entrenar</h1>" +
-        (areas.length ? '<ol class="areas">' + areas.map(function (a, k) { return '<li><span class="n">' + (k + 1) + '</span><span>' + esc(a.texto) + "</span></li>"; }).join("") + "</ol>" : "") +
+      var fecha = new Date(perfil.fecha).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+      $("#h-perfil").innerHTML = '<div class="bloque-cab"><h2>Tus áreas de oportunidad</h2><span class="meta">' + esc(fecha) + (perfil.demo ? " · ejemplo" : "") + "</span></div>" +
+        (areas.length ? '<div class="medidores">' + areas.map(function (a) {
+          var txt = String(a.texto || ""), corte = txt.indexOf(": ");
+          var nombre = corte > 0 ? txt.slice(0, corte) : txt;
+          var m = corte > 0 ? txt.slice(corte + 2).match(/^\s*(\d+)/) : null; var valor = a.valor != null ? a.valor : (m ? m[1] : "");
+          var base = a.sin_estres != null ? '<small>sin estímulos: ' + esc(String(a.sin_estres)) + "</small>" : "";
+          return '<div class="medidor"><b>' + esc(String(valor)) + '</b><span>' + esc(nombre) + "</span>" + base + "</div>";
+        }).join("") + "</div>" : "") +
         (deb.length ? '<p class="pie-hero">Lo que más te baja: ' + esc(deb.slice(0, 2).map(function (x) { return NOMBRE_EST[x]; }).join(" y ")) + ". Entra poco a poco en la práctica.</p>" : "");
-    } else $("#h-perfil").innerHTML = '<div class="etq">Sin resultados todavía</div><h1>Practica una mezcla general</h1><p class="pie-hero">Cuando tengas los resultados de tu sesión de evaluación, entra con tu cuenta y la práctica se enfocará en tus áreas de oportunidad.</p>';
+    } else $("#h-perfil").innerHTML = '<div class="bloque-cab"><h2>Tus áreas de oportunidad</h2></div><p class="pie-hero">Todavía no hay resultados. Cuando hagas tu sesión de evaluación, entra con tu cuenta y la práctica se enfocará en tus áreas de oportunidad. Mientras, practicas una mezcla general.</p>';
     plan = armarPlan();
     var nRep = plan.filter(function (p) { return p.repaso; }).length;
-    $("#h-meta").textContent = plan.length + " ejercicios" + (nRep ? " · " + nRep + " de repaso" : "");
+    $("#h-meta").textContent = plan.length + " ejercicios";
+    $("#h-rep-mini").textContent = nRep ? nRep + " de repaso" : "";
+    $("#h-plan-nota").textContent = perfil ? "Enfocada en tus áreas de oportunidad" : "Mezcla general";
     $("#h-plan").innerHTML = plan.map(function (p) {
       var sub = (p.tipo === "pares" || p.tipo === "pronunciar") ? (CONTRASTE_L1[p.item.contraste] || "") : textoCond(p.cond).replace(/\.$/, "");
       if (p.tipo === "sombra") sub = "repite pegado al audio";
       if (p.tipo === "falsos") sub = "«" + p.item.palabra + "»";
-      return '<li><div><span class="t">' + esc(NOMBRE_TIPO[p.tipo]) + '</span><small>' + esc(sub) + " · nivel " + p.nivel + "</small></div>" + (p.repaso ? '<span class="tag rep">repaso</span>' : "") + "</li>";
+      return '<li><span class="mini" aria-hidden="true">' + miniOnda(p.tipo) + '</span><div><span class="t">' + esc(NOMBRE_TIPO[p.tipo]) + '</span><small>' + esc(sub) + " · nivel " + p.nivel + "</small></div>" + (p.repaso ? '<span class="tag rep">repaso</span>' : "") + "</li>";
     }).join("");
-    $("#h-min").textContent = Math.round(plan.length * 1);
+    pintarOnda($("#h-onda"), true);
     $("#h-niveles").innerHTML = TIPOS.filter(function (t) { return bancoDe(t).length; }).map(function (t) {
       var ult = datos.intentos.filter(function (a) { return a.tipo === t; }).slice(-5).map(function (a) { return a.puntaje; });
       var n = prefs.niveles[t] || 2;
@@ -239,9 +251,13 @@
     $("#e-texto").value = ""; $("#e-vivo").textContent = "";
     var it = p.item, voz = false;
     $("#e-play").hidden = p.tipo === "declarar";
+    $("#e-pista").hidden = p.tipo === "declarar";
+    $("#e-pista-sub").textContent = p.tipo === "pronunciar" ? "Modelo" : (p.tipo === "pares" || p.tipo === "falsos" || p.tipo === "sombra" || p.tipo === "vocab" ? "Audio" : "Transmisión del controlador");
+    pintarOnda($("#e-onda"), false);
     $("#e-play").disabled = false; $("#e-play").querySelector("span:last-child").textContent = "Escuchar";
     $("#e-fb").className = "fb";
     $("#e-opciones").classList.remove("pares");
+    $("#e-opciones").classList.toggle("numeros", p.tipo === "escucha");
     if (p.tipo === "pares" || p.tipo === "pronunciar" || p.tipo === "sombra" || p.tipo === "falsos") { S.cur.voz = vozHVPT(); }
     if (p.tipo === "falsos") {
       $("#e-titulo").textContent = "¿Qué quiere decir «" + it.palabra + "»?";
@@ -328,6 +344,7 @@
       if (c.alarma) R.alarma("caution", 3);
       var r = await R.transmit(url, { rate: c.rapido ? 1.04 : 1, estatica: c.estatica, cortes: c.cortes ? [{ at: 0.5, dur: 0.22 }] : null, narrow: c.narrow, heterodino: c.cortes && Math.random() < 0.5 });
       S.cur.t1 = r.t1;
+      pintarOnda($("#e-onda"), true);
     } catch (e) { $("#e-cond").textContent = "No pude reproducir el audio: " + e.message; }
     $("#e-play").disabled = false; $("#e-play").classList.remove("sonando"); $("#e-play").querySelector("span:last-child").textContent = (S.cur.p.tipo === "pronunciar") ? "Escuchar modelo" : (S.cur.oido ? "Escuchar otra vez" : "Escuchar");
     if (p.cond.presion && (p.tipo === "readback" || p.tipo === "responder") && S.cur.oido === 1) iniciarCuenta(15);
@@ -503,6 +520,7 @@
 
   // ------------------------------------------------------------ eventos
   $("#h-empezar").addEventListener("click", empezar);
+  $("#h-ajustes").addEventListener("click", function () { var d = $("#h-ajustes-caja"); d.open = !d.open; if (d.open) d.scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("#e-play").addEventListener("click", escuchar);
   $("#e-mic").addEventListener("click", microfono);
   $("#e-enviar").addEventListener("click", function () { if ($("#e-texto").value.trim()) revisar(); else $("#e-vivo").textContent = "Habla o escribe tu respuesta primero."; });
