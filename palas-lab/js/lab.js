@@ -77,6 +77,7 @@
       if (conds.enmienda) {
         if (it.tipo !== "R" || !L5.enmiendas[it.id]) { var rr = ITEMS.filter(function (i) { return i.tipo === "R" && L5.enmiendas[i.id]; }); it = rr[Math.floor(Math.random() * rr.length)]; tipo = "R"; }
       }
+      if (!it) it = itemDe("R") || ITEMS.filter(function (i) { return !i.voz_real; })[0]; // nunca sin reactivo (antes fallaba al azar)
       if (conds.emergencia || it.tipo === "D") {
         if (it.tipo !== "D") { it = itemDe("D"); }
         if (!conds.emergencia) conds.emergencia = 1;
@@ -545,7 +546,26 @@
       tarea_doble: dt.length ? Math.round(mean(dt)) : null,
       velocidad_ppm: median(its.map(function (x) { return x.m.velocidad_ppm; }))
     };
-    return { its: its, estimulos: est, habilidades: habs, categorias: catL, pares: pares, resumen: resumen, eda: E };
+    // cinco medidas de inglés bajo estrés (compartido/areas-ingles.js, metricas.md §12)
+    var AI = window.AreasIngles, areasIngles = null;
+    if (AI) {
+      var FR = { R: "readback", Y: "readback", A: "llano", D: "emergencia", C: "comprension" };
+      var recsI = its.map(function (x) {
+        var b = byId[x.item] || {}, c = x.conds || {}, nv = 0, ad = null;
+        Object.keys(c).forEach(function (k) { if (+c[k] > nv) nv = +c[k]; });
+        try { ad = audioDe(b, c); } catch (e) { ad = null; }
+        return { clave: x.item, cat: b.cat, frase: FR[b.tipo] || "otro", estres: nv > 0, nivel: nv, puntaje: desemp(x), comprension: x.m.comprension,
+          latencia_ms: x.m.latencia_ms, titubeos: x.m.titubeos, ppm: x.habla && x.habla.fluidez && x.habla.fluidez.ppm != null ? x.habla.fluidez.ppm : x.m.velocidad_ppm,
+          criticos: (x.m.criticos || []).map(function (k) { return { tipo: k.tipo, estado: k.estado }; }),
+          estatica: c.ruido || 0, cortes: (c.saturacion >= 2 ? 1 : 0) + (c.saturacion >= 3 ? 1 : 0) + (b.audio_debil ? 1 : 0),
+          voz: x.voz_real ? x.voz_real.acento : (ad && ad.acento) || "EE. UU." };
+      });
+      var actualH = { sesion: s.id, fecha: s.fecha || new Date().toISOString(), piloto: s.piloto && s.piloto.id, items: recsI.map(function (r) { return { clave: r.clave, cat: r.cat, puntaje: r.puntaje }; }) };
+      areasIngles = AI.todo(recsI, s.demo ? [] : AI.registrosEntreSesiones(AI.historial(), actualH));
+      areasIngles.n_sesiones_previas = s.demo ? 0 : AI.historial().filter(function (h) { return h.sesion !== s.id && (!actualH.piloto || h.piloto === actualH.piloto); }).length;
+      Object.defineProperty(areasIngles, "_historial", { value: actualH, enumerable: false });
+    }
+    return { its: its, estimulos: est, habilidades: habs, categorias: catL, pares: pares, resumen: resumen, eda: E, areas_ingles: areasIngles };
   }
 
   var EJ = { comprension: ["escucha", "vocab"], readback: ["readback"], numeros: ["escucha", "readback"], estructura: ["declarar", "responder"], diccion: ["readback", "vocab"],
@@ -580,6 +600,17 @@
     });
     hs.slice(0, 3).forEach(function (h) { if (!vistos[h.id] && h.valor < 75) { vistos[h.id] = 1; areas.push({ habilidad: h.id, estimulo: null, categoria: null, valor: h.valor, texto: NOMBRE_HAB[h.id] + ": " + h.valor + " de 100" }); } });
     rep.categorias.slice(0, 2).forEach(function (c) { if (c.valor < 75) areas.push({ habilidad: null, estimulo: null, categoria: c.id, valor: c.valor, texto: NOMBRE_CAT[c.id] + ": " + c.valor + " de 100" }); });
+    var AI = window.AreasIngles, ai = rep.areas_ingles;
+    if (AI && ai) {
+      if (!s.demo && ai._historial) AI.guardarEnHistorial(ai._historial);
+      var HAB_AI = { caida: "readback", numeros: "numeros", llano: "plain_english", senal: "comprension", voz: "comprension", olvido: null };
+      AI.hallazgos(ai, function (c) { return NOMBRE_CAT[c] || c; }).forEach(function (h) {
+        var hb = HAB_AI[h.clave];
+        if (hb && vistos[hb] && h.clave !== "llano" && h.clave !== "numeros") return;
+        if (hb) vistos[hb] = 1;
+        areas.push({ habilidad: hb, estimulo: h.clave === "senal" ? "ruido" : (h.clave === "voz" ? "acento" : null), categoria: h.clave === "olvido" ? ai.olvido.olvida_mas_rapido : null, valor: null, medida: h.clave, texto: h.texto });
+      });
+    }
     areas.forEach(function (a, k) { a.prioridad = k + 1; });
     var peor = rep.estimulos.filter(function (e) { return e.delta_vs_base != null; })[0];
     var ejercicios = [];
@@ -597,6 +628,7 @@
       areas_de_oportunidad: areas,
       recomendacion_mayday: { minutos_diarios: 10, ejercicios: ejercicios.slice(0, 8) },
       voz: resumenVoz(s),
+      areas_ingles: rep.areas_ingles ? JSON.parse(JSON.stringify(rep.areas_ingles)) : null,
       exposicion_lab: JSON.parse(JSON.stringify(s.config.exposicion)),
       eda: rep.eda && rep.eda.disponible ? { propietario_datos: "PALAS", fuente: rep.eda.fuente, simulado: rep.eda.fuente === "simulado", calidad: rep.eda.calidad, scl_base_us: rep.eda.scl_base_us,
         umbral_scr_us: rep.eda.umbral_scr_us, ventana_respuesta_ms: rep.eda.ventana_ms, scr_total: rep.eda.scrs.length, por_estimulo: rep.eda.por_tipo, peso_fusion_eje_y: rep.eda.calidad.ok ? 0.4 : 0 } : null,
@@ -706,7 +738,7 @@
       Object.keys(c).forEach(function (k) { S.eventos.push({ t: t, tipo: "estimulo", sub: k, t0: k === "ruido" || k === "doble_tarea" || k === "presion" ? t : t + 1500, dur: k === "ruido" || k === "doble_tarea" || k === "presion" ? null : (k === "alarma" ? 2500 : 4000) }); });
       t += it.tipo === "D" ? 6500 : 1200;
       S.eventos.push({ t: t, tipo: "instruccion", item: it.id, dur: 4500 }); t += 4500;
-      var p = 0; Object.keys(c).forEach(function (k) { p += debil[k] * c[k] / 2; });
+      var p = 0; Object.keys(c).forEach(function (k) { p += (debil[k] != null ? debil[k] : 0.5) * (+c[k] || 0) / 2; }); // enmienda y emergencia no estaban en «debil»: daban NaN
       var lat = 1300 + Math.random() * 700 + p * 2600, res = { say_again: c.saturacion && Math.random() < 0.4 ? 1 : 0, latencia_ms: lat, pausas: [] };
       if (it.tipo === "C") res.opcion = Math.random() < 0.9 - p * 0.8 ? it.ok : (it.ok + 1) % 3;
       else {

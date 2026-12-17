@@ -6,12 +6,16 @@
   "use strict";
   var BASE = new URL(".", (document.currentScript && document.currentScript.src) || location.href).href;
   // Pesos editables, NO calibrados. Se pueden cambiar antes de cargar la página o con PalasHabla.PESOS.
-  var PESOS = G.PALAS_PESOS_INGLES || {
+  var PESOS_INI = {
     ingles: { contenido: 0.45, pronunciacion: 0.25, fluidez: 0.15, latencia: 0.15 },
     fluidez: { velocidad: 0.4, pausas: 0.3, titubeos: 0.3 },
     // referencias de la fluidez (sin calibrar)
     ref: { articulacion_ppm: 150, pausa_frac_max: 0.35, titubeos_por_10_palabras: 3, latencia_buena_ms: 1500, latencia_mala_ms: 6000 }
   };
+  // calibracion.html guarda pesos y referencias en localStorage (CALIBRACION_INGLES.pesos_ingles); se mezclan sobre los iniciales
+  function mezclarPesos(base, c) { var o = JSON.parse(JSON.stringify(base)); if (c) ["ingles", "fluidez", "ref"].forEach(function (k) { if (c[k]) Object.keys(c[k]).forEach(function (j) { if (typeof c[k][j] === "number" && isFinite(c[k][j])) o[k][j] = c[k][j]; }); }); return o; }
+  var PESOS_CAL = null; try { var cc = JSON.parse(G.localStorage && localStorage.getItem("CALIBRACION_INGLES")); PESOS_CAL = cc && cc.pesos_ingles; } catch (e) { }
+  var PESOS = mezclarPesos(PESOS_INI, G.PALAS_PESOS_INGLES || PESOS_CAL);
   var NUM = ["zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "niner", "tree", "fife"];
   var FILLERS = ["uh", "um", "umm", "uhm", "er", "erm", "eh", "ah", "hmm", "mm", "mmm", "este", "eeh", "ehm"];
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -103,6 +107,21 @@
     return n;
   }
 
+  /* Puntajes de fluidez y latencia desde rasgos crudos (misma fórmula que usa fluidez()); la usa calibracion.html
+     para recalcular con otros pesos sin volver a procesar el audio. raw: {articulacion_ppm, pausa_total_ms, tramo_ms, palabras, titubeos, latencia_ms} */
+  function puntuar(raw, P) {
+    P = P || PESOS; var ref = P.ref, art = raw.articulacion_ppm, tramo = raw.tramo_ms || 0, nPal = raw.palabras, lat = raw.latencia_ms;
+    var sVel = art == null ? null : Math.round(clamp(100 * art / ref.articulacion_ppm, 0, 100));
+    var frac = tramo > 0 ? (raw.pausa_total_ms || 0) / tramo : 0;
+    var sPau = tramo > 0 ? Math.round(clamp(100 * (1 - frac / ref.pausa_frac_max), 0, 100)) : null;
+    var tit = raw.titubeos || 0, por10 = nPal ? tit / nPal * 10 : tit;
+    var sTit = nPal == null ? null : Math.round(clamp(100 * (1 - por10 / ref.titubeos_por_10_palabras), 0, 100));
+    var sLat = lat == null ? (nPal === 0 || tramo === 0 ? 0 : null) : Math.round(clamp(100 * (ref.latencia_mala_ms - lat) / (ref.latencia_mala_ms - ref.latencia_buena_ms), 0, 100));
+    var F = P.fluidez, partes = [[sVel, F.velocidad], [sPau, F.pausas], [sTit, F.titubeos]], sw = 0, sa = 0;
+    partes.forEach(function (p) { if (p[0] != null) { sa += p[0] * p[1]; sw += p[1]; } });
+    return { vel_puntaje: sVel, pausas_puntaje: sPau, titubeos_puntaje: sTit, latencia_puntaje: sLat, fluidez: sw ? Math.round(sa / sw) : null };
+  }
+
   /* r: respuesta { texto, latencia_ms, pausas:[ms], voz_ms, inicio_ms, fin_ms, voz_activa_ms } */
   function fluidez(r, pcm, sr) {
     r = r || {};
@@ -118,27 +137,19 @@
     var hablando = Math.max(0, tramo - pausaTotal);
     var ppm = nPal != null && tramo > 500 ? nPal / (tramo / 60000) : null;
     var art = nPal != null && hablando > 400 ? nPal / (hablando / 60000) : null;
-    var ref = PESOS.ref;
-    var sVel = art == null ? null : Math.round(clamp(100 * art / ref.articulacion_ppm, 0, 100));
-    var frac = tramo > 0 ? pausaTotal / tramo : 0;
-    var sPau = tramo > 0 ? Math.round(clamp(100 * (1 - frac / ref.pausa_frac_max), 0, 100)) : null;
-    var por10 = nPal ? (fillers + repes) / nPal * 10 : (fillers + repes);
-    var sTit = nPal == null ? null : Math.round(clamp(100 * (1 - por10 / ref.titubeos_por_10_palabras), 0, 100));
-    var lat = r.latencia_ms;
-    var sLat = lat == null ? (nPal === 0 || tramo === 0 ? 0 : null) : Math.round(clamp(100 * (ref.latencia_mala_ms - lat) / (ref.latencia_mala_ms - ref.latencia_buena_ms), 0, 100));
-    var F = PESOS.fluidez, partes = [[sVel, F.velocidad], [sPau, F.pausas], [sTit, F.titubeos]], sw = 0, sa = 0;
-    partes.forEach(function (p) { if (p[0] != null) { sa += p[0] * p[1]; sw += p[1]; } });
+    var sc = puntuar({ articulacion_ppm: art, pausa_total_ms: pausaTotal, tramo_ms: tramo, palabras: nPal, titubeos: fillers + repes, latencia_ms: r.latencia_ms });
+    var sVel = sc.vel_puntaje, sPau = sc.pausas_puntaje, sTit = sc.titubeos_puntaje, sLat = sc.latencia_puntaje, lat = r.latencia_ms;
     return { palabras: nPal == null ? null : r1(nPal), fuente_palabras: fuente, ppm: r1(ppm), articulacion_ppm: r1(art),
       pausas: pausas.length, pausa_total_ms: Math.round(pausaTotal), pausa_max_ms: pausas.length ? Math.max.apply(null, pausas) : 0,
       tramo_ms: Math.round(tramo), latencia_ms: lat == null ? null : Math.round(lat),
       muletillas: fillers, repeticiones: repes, titubeos: fillers + repes,
       vel_puntaje: sVel, pausas_puntaje: sPau, titubeos_puntaje: sTit, latencia_puntaje: sLat,
-      fluidez: sw ? Math.round(sa / sw) : null };
+      fluidez: sc.fluidez };
   }
 
   /* contenido 0–100: datos clave correctos (puntaje.js). pron: resultado de pronunciar(). */
-  function combinar(contenido, fl, pron) {
-    var P = PESOS.ingles, partes = [
+  function combinar(contenido, fl, pron, Pw) {
+    var P = (Pw || PESOS).ingles, partes = [
       [contenido, P.contenido],
       [pron && pron.pronunciacion != null ? pron.pronunciacion : null, P.pronunciacion],
       [fl && fl.fluidez != null ? fl.fluidez : null, P.fluidez],
@@ -158,5 +169,5 @@
     return Math.round(100 * ok / ob.claves.length);
   }
 
-  G.PalasHabla = { PESOS: PESOS, cargar: cargar, estado: estado, objetivo: objetivo, pronunciar: pronunciar, fluidez: fluidez, combinar: combinar, comprensionVoz: comprensionVoz, resumirPron: resumirPron };
+  G.PalasHabla = { puntuar: puntuar, PESOS: PESOS, PESOS_INI: PESOS_INI, mezclarPesos: mezclarPesos, cargar: cargar, estado: estado, objetivo: objetivo, pronunciar: pronunciar, fluidez: fluidez, combinar: combinar, comprensionVoz: comprensionVoz, resumirPron: resumirPron };
 })(typeof window !== "undefined" ? window : globalThis);

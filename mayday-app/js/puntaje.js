@@ -1,6 +1,6 @@
 /* puntaje.js — normaliza radiotelefonía y calcula métricas por reactivo.
    Port en JS de /workspace/mayday/readback/phraseology.py, ampliado. Las definiciones están en ../metricas.md.
-   Este archivo existe en palas-lab/js y una copia en mayday-app/js. */
+   Hay una copia igual en el laboratorio. */
 (function (G) {
   "use strict";
   var DIG = { zero: 0, oh: 0, one: 1, two: 2, three: 3, tree: 3, four: 4, five: 5, fife: 5, six: 6, seven: 7, eight: 8, nine: 9, niner: 9 };
@@ -231,7 +231,7 @@
     M.velocidad_ppm = span && span > 400 ? Math.round(words.length / (span / 60000)) : null;
     M.inteligibilidad = contentRecall(item.rb, heard);
     var conf = (r.confianza != null && r.confianza > 0) ? r.confianza : null;
-    var lex = (G.PALAS_LEXICO || G.MAYDAY_LEXICO || null);
+    var lex = (G.MAYDAY_LEXICO || null);
     var garble = 0;
     if (lex && words.length) garble = words.filter(function (w) { return !isNum(w) && !lex.has(w); }).length / words.length;
     M.diccion = words.length ? Math.round(conf != null ? (60 * conf + 40 * (1 - garble)) : 100 * (1 - garble) * (M.inteligibilidad >= 30 ? 1 : 0.6)) : 0;

@@ -2,7 +2,7 @@
    1) "webspeech": Web Speech API del navegador (Chrome Android la manda al servicio de Google; iOS Safari usa el de Apple).
    2) "whisper": Whisper tiny.en corriendo dentro del navegador (transformers.js + ONNX WASM). Nada sale del teléfono.
    3) "escribir": el piloto escribe lo que dijo (respaldo).
-   Existe en palas-lab/js y una copia en mayday-app/js. */
+   Hay una copia igual en el laboratorio. */
 (function (G) {
   "use strict";
   var SR = G.SpeechRecognition || G.webkitSpeechRecognition;

@@ -580,7 +580,17 @@
     e.innerHTML = "<p>Micro-movimientos de la cara: <b>" + ms.length + "</b> (" + Object.keys(porAU).map(function (k) { return esc(NOMBRE_AU[k] || k) + " " + porAU[k]; }).join(", ") + ")" + (A.fps ? " · cámara a " + A.fps + " cuadros/s" : "") + "</p>" +
       '<div class="tabla-caja"><table class="tabla"><thead><tr><th>Tiempo</th><th>Tipo</th><th>Duración</th></tr></thead><tbody>' + ms.slice(-40).map(function (x) { var t = tSesion(x.unix); return "<tr><td>" + (t == null ? "—" : mmss(t)) + "</td><td>" + esc(NOMBRE_AU[x.au] || x.au) + "</td><td>" + x.dur_ms + " ms</td></tr>"; }).join("") + "</tbody></table></div>";
   }
+  function dibujarIngles() {
+    var sec = $("#a-ingles"); if (!sec || !window.PalasInglesReporte) return;
+    var ai = A.rep && A.rep.areas_ingles; sec.hidden = !ai;
+    if (!ai) return;
+    var prog = null; try { prog = JSON.parse(localStorage.getItem("PALAS_CONTRATO_progreso")); } catch (e) { }
+    var NC = (LAB.nombres && LAB.nombres.cat) || {};
+    $("#a-ingles-cuerpo").innerHTML = PalasInglesReporte.html(ai, prog, function (c) { return NC[c] || c; });
+  }
+  window.PALAS_DIBUJAR_INGLES = dibujarIngles;
   function dibujarAreas() {
+    dibujarIngles();
     var ar = A.perfil ? A.perfil.areas_de_oportunidad || [] : [];
     $("#a-areas").innerHTML = ar.length ? ar.map(function (a) { return "<li>" + esc(a.texto) + "</li>"; }).join("") : '<li class="nota">' + (A.terminada ? "No se ve una caída clara con estos datos." : "Aparecen al terminar la sesión.") + "</li>";
   }
@@ -725,8 +735,8 @@
   $("#a-pesos-reset").onclick = function () { cfg.pesos = Object.assign({}, PESOS_INI); cfg.tau_s = TAU_INI; guardarCfg(); pintarPesos(); programar(); };
 
   // sesión de ejemplo (demo instantánea del laboratorio, con señales de ejemplo)
-  window.PALAS_ANALISTA_FIN = function (s, rep, perfil) { cargarEjemplo(s); };
-  function cargarEjemplo(s) {
+  window.PALAS_ANALISTA_FIN = function (s, rep, perfil) { cargarEjemplo(s, rep, perfil); };
+  function cargarEjemplo(s, rep, perfil) {
     A.sesion = s.id; A.sesionObj = s; A.inicio_unix_ms = s.inicio_unix_ms; A.demo = true; A.ejemploCargado = true; A.terminada = true;
     A.eventos = s.eventos; A.pasos = s.items; A.voces = {}; A.marcas = []; A.alias = "";
     A.sensores = { fc: [], rppg: [], cara: [], eda: [] };
@@ -831,7 +841,7 @@
     var d = D.leer(), x = D.aplicarProgreso(d, p);
     if (x.cambios && x.cambios.length) { try { msg("Avance de la práctica MAYDAY aplicado: " + x.cambios.map(function (c) { return (LAB.nombres.est[c.estimulo] || c.estimulo) + " " + c.de + " a " + c.a; }).join(", ")); } catch (e) { } }
   }
-  SY.alRecibir(function (m) { if (m.tipo === "sync_progreso") aplicar(m.datos); if (m.tipo === "sync_hola" && A.perfil) publicar(); });
+  SY.alRecibir(function (m) { if (m.tipo === "sync_progreso") { aplicar(m.datos); try { if (m.datos) localStorage.setItem("PALAS_CONTRATO_progreso", JSON.stringify(m.datos)); if (window.PALAS_DIBUJAR_INGLES) PALAS_DIBUJAR_INGLES(); } catch (e) { } } if (m.tipo === "sync_hola" && A.perfil) publicar(); });
   window.addEventListener("storage", function (e) { if (e.key === "PALAS_CONTRATO_progreso") { try { aplicar(JSON.parse(e.newValue)); } catch (x) { } } });
   try { var g = JSON.parse(localStorage.getItem("PALAS_CONTRATO_progreso")); if (g) aplicar(g); } catch (e) { }
 })();

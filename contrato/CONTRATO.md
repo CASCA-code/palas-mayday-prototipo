@@ -71,3 +71,9 @@ Ejemplo: `ejemplos/progreso_mayday_ejemplo.json` (práctica automática de prueb
 ## 3. Versiones
 
 Cambios que rompen = nuevo nombre (`v2`). Campos nuevos opcionales se pueden agregar sin cambiar versión; quien lee debe ignorar lo que no conoce.
+
+## 4. Campos nuevos (2026-12-17)
+
+- Perfil: areas_ingles con las cinco medidas (caida_equivalente, caida_estres, numeros, llano_vs_fraseologia, senal, olvido, umbrales). Las áreas que salen de ahí llevan medida.
+- Progreso: fase ("base" o "completa"), medidas_base {numeros, caida_equivalente}, prioridad_categorias [{categoria, prioridad, tasa_error, n}], audio_crudo {formato, respuestas_con_crudo}; en la vista completa también repaso (tarjetas FSRS-6 con S, D, estado, due, reps, lapses, R_hoy, y registros) y areas_ingles.
+- Cada intento: frase, dificultad, voz, radio {estatica, cortes}, metricas.criticos [{tipo, estado}], audio_crudo {sr, bytes}.

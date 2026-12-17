@@ -91,7 +91,7 @@
   function tx(modoTx, f) {
     return db().then(function (d) { return new Promise(function (ok, mal) { var t = d.transaction("g", modoTx), s = t.objectStore("g"), q = f(s); t.oncomplete = function () { ok(q && q.result); }; t.onerror = function () { mal(t.error); }; }); });
   }
-  function ext(mime) { return /mp4/.test(mime) ? "m4a" : (/ogg/.test(mime) ? "ogg" : "webm"); }
+  function ext(mime) { return /wav/.test(mime) ? "wav" : (/mp4/.test(mime) ? "m4a" : (/ogg/.test(mime) ? "ogg" : "webm")); }
   function mimeBase(mime) { return (mime || "audio/webm").split(";")[0]; }
 
   /* Guarda las grabaciones de una sesión: siempre en IndexedDB de este teléfono; si hay cuenta y consentimiento, también en el bucket privado palas-audio. */

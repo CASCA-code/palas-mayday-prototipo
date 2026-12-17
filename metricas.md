@@ -178,3 +178,17 @@ Prueba con voz sintética: clips en `tmp/habla_wav/`. No hay cifras de exactitud
 - El analista aplica las banderas «subir reto» del avance a la exposición de la siguiente prueba (misma regla de `datos.js`).
 - El canal no guarda mensajes: cada lado guarda lo último en su navegador y lo vuelve a mandar cuando el otro saluda. Si están en equipos distintos y nunca coinciden conectados, no se sincroniza; para eso sigue el archivo (exportar perfil / importar avance) y la cuenta PALAS.
 - No se mandan audios.
+
+## 12. Cinco medidas de inglés bajo estrés (2026-12-17)
+
+Código: compartido/areas-ingles.js (lo usan el laboratorio y la app). Umbrales iniciales sin calibrar, editables en palas-lab/calibracion.html. Revelan áreas de oportunidad; no son un diagnóstico.
+
+| Medida | Qué compara | Cuándo se marca |
+|---|---|---|
+| (a) Caída con estímulos | Inglés en calma contra con estímulos, por tipo de frase: readback, números, inglés llano, emergencia. Versión **con dificultad equivalente**: solo compara respuestas del mismo tipo de frase y la misma dificultad del contenido, y promedia las diferencias por grupo. | Caída de 10 puntos o más |
+| (b) Números críticos | % de datos mal o faltantes por tipo (altitud, rumbo, frecuencia, squawk, otros) y por nivel de estímulo | 25 % o más en el peor dato |
+| (c) Inglés llano contra fraseología | Puntaje, latencia, titubeos y palabras por minuto de readback y relevos contra respuestas fuera del guion | Brecha de 15 puntos o latencia 1.5 veces mayor |
+| (d) Comprensión con mala señal | Comprensión por nivel de degradación (estática 0–3 más cortes) y por voz o acento | Primer nivel con comprensión menor a 70 |
+| (e) Curva de olvido | Recuerdo según los días desde el repaso anterior, por categoría; estabilidad ajustada con la curva de FSRS-6. En el laboratorio, entre sesiones del mismo piloto; en la app, con los repasos | Categoría con menor estabilidad |
+
+Para el piloto (Fase 0/1) la app muestra solo (a) con dificultad equivalente y (b). El resto aparece con ?todo=1 y en el analista. Ver aprendizaje.md §7.

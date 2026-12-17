@@ -1,6 +1,6 @@
 /* radio.js — audio de radio con Web Audio API (filtro de banda, estática, ruido de motor, alarmas,
    frecuencia saturada, cortes) y captura de voz con detección de actividad (VAD).
-   Existe en palas-lab/js y una copia en mayday-app/js. */
+   Hay una copia igual en el laboratorio. */
 (function (G) {
   "use strict";
   var ctx = null, master = null, bedGain = null, bedSrc = null, buffers = {}, noiseBuf = null, brownBuf = null;
@@ -141,7 +141,7 @@
   function openMic() {
     if (stream) return Promise.resolve(stream);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("Este navegador no da acceso al micrófono (usa https o localhost)."));
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) {
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }).then(function (s) {
       stream = s; micSrc = ctx.createMediaStreamSource(s); analyser = ctx.createAnalyser(); analyser.fftSize = 1024; micSrc.connect(analyser); return s;
     });
   }
@@ -160,6 +160,9 @@
           rec = G.MediaRecorder ? new MediaRecorder(stream, mime ? { mimeType: mime } : undefined) : null;
         } catch (e) { rec = null; }
         if (rec) { rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); }; rec.start(); }
+        // audio crudo: muestras PCM del micrófono sin cancelación de eco, sin supresión de ruido y sin control de ganancia (WAV 16 bits)
+        var crudo = [], sp = null, mudo = null;
+        try { sp = ctx.createScriptProcessor(4096, 1, 1); mudo = ctx.createGain(); mudo.gain.value = 0; sp.onaudioprocess = function (e) { if (!done) crudo.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; micSrc.connect(sp); sp.connect(mudo); mudo.connect(ctx.destination); } catch (e) { sp = null; }
         var buf = new Float32Array(analyser.fftSize), t0 = performance.now(), floor = [], thr = null;
         var onset = null, lastVoice = null, voiced = 0, run = 0, silStart = null, pausas = [], done = false;
         var timer = setInterval(function () {
@@ -185,12 +188,24 @@
         function finish() {
           if (done) return; done = true; clearInterval(timer);
           var out = { inicio_ms: onset, fin_ms: lastVoice, voz_ms: onset != null && lastVoice ? lastVoice - onset : 0, voz_activa_ms: voiced, pausas: pausas, t_abre: t0, mime: mime };
+          if (sp) { try { micSrc.disconnect(sp); sp.disconnect(); mudo.disconnect(); } catch (e) { } if (crudo.length) { out.wav = aWAV(crudo, ctx.sampleRate); out.sr = ctx.sampleRate; } }
           if (rec && rec.state !== "inactive") { rec.onstop = function () { out.blob = new Blob(chunks, { type: mime || "audio/webm" }); resolve(out); }; rec.stop(); }
           else resolve(out);
         }
         grabar.detener = finish;
       });
     });
+  }
+
+  /* WAV PCM 16 bits mono desde trozos Float32 (audio crudo, sin compresión). */
+  function aWAV(trozos, sr) {
+    var n = 0; trozos.forEach(function (t) { n += t.length; });
+    var b = new ArrayBuffer(44 + 2 * n), v = new DataView(b), o = 0;
+    function str(x) { for (var i = 0; i < x.length; i++) v.setUint8(o++, x.charCodeAt(i)); }
+    str("RIFF"); v.setUint32(o, 36 + 2 * n, true); o += 4; str("WAVE"); str("fmt "); v.setUint32(o, 16, true); o += 4; v.setUint16(o, 1, true); o += 2; v.setUint16(o, 1, true); o += 2;
+    v.setUint32(o, sr, true); o += 4; v.setUint32(o, sr * 2, true); o += 4; v.setUint16(o, 2, true); o += 2; v.setUint16(o, 16, true); o += 2; str("data"); v.setUint32(o, 2 * n, true); o += 4;
+    trozos.forEach(function (t) { for (var i = 0; i < t.length; i++) { var x = Math.max(-1, Math.min(1, t[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; } });
+    return new Blob([b], { type: "audio/wav" });
   }
 
   /* Convierte la grabación a PCM mono 16 kHz para Whisper. */
@@ -204,5 +219,5 @@
 
   G.Radio = { init: init, preload: preload, transmit: transmit, setCabina: setCabina, alarma: alarma,
     heterodyne: function (d) { heterodyne(ctx.currentTime + 0.02, d || 0.7); }, tick: tick, openMic: openMic, grabar: grabar,
-    detener: function () { if (grabar.detener) grabar.detener(); }, aPCM16k: aPCM16k, ctx: function () { return ctx; } };
+    detener: function () { if (grabar.detener) grabar.detener(); }, aPCM16k: aPCM16k, aWAV: aWAV, ctx: function () { return ctx; } };
 })(window);

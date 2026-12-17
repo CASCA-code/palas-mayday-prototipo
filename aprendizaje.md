@@ -68,3 +68,29 @@ Los clips de pronunciación, shadowing y falsos amigos se generaron con edge-tts
 - La calificación de «Pronunciar» y «Shadowing» depende de la transcripción del navegador o de Whisper, que puede fallar con acento. Por eso siempre se puede escribir.
 - No hay todavía puntaje fonético por sonido (GOP). Ver repos_investigados.md, JamesBelanger/pronunciation-scoring.
 - Los efectos citados no se han medido en pilotos. La prueba con pilotos debe comparar antes y después.
+
+## 7. Fases, compuertas y repaso FSRS-6 por reactivo (2026-12-17)
+
+La app sale por fases. Cada paso necesita pasar una compuerta con datos reales; hasta entonces lo de la fase siguiente queda oculto para el piloto.
+
+| Paso | Compuerta (número) | Qué se enciende |
+|---|---|---|
+| Fase 0/1 (hoy) | — | Para el piloto: práctica audio-primero, audio crudo, prioridad por categoría y 2 medidas base (errores en números críticos y caída calma → presión con dificultad equivalente). |
+| Fase 1 → 2 | El reconocimiento de voz da **≤ 5 % de falsos errores en números críticos**, auditado contra la escucha humana del audio crudo. | Usar los puntajes de voz para decidir niveles y prioridades. |
+| Fase 2 (5–10 pilotos) | En calibracion.html se ajustan **solo umbrales gruesos**: silencios, latencia base, falsos positivos del ASR. Los pesos finos se tocan hasta tener **10–20 pilotos**, con **2–3 pilotos fuera** para validar. | Umbrales ajustados. |
+| Fase 2 → 3 | **≥ 50 % de los pilotos completan ≥ 3 sesiones en días distintos.** | FSRS-6, curva de olvido y las medidas 3–5 a la vista del piloto. FSRS-6 se aplica sobre **categorías y variantes con datos rotados**, nunca repitiendo la misma frase literal de MAYDAY. |
+
+La vista completa ya existe para revisión interna: mayday-app/index.html?todo=1 (o ?fase=3). El laboratorio (analista) y calibracion.html muestran todo, con pesos iniciales sin calibrar.
+
+### Repaso FSRS-6 (código listo, apagado para el piloto hasta la Fase 3)
+
+- js/repaso.js: una tarjeta por reactivo o frase con S (estabilidad, días), D (dificultad 1–10), estado, próxima fecha, repasos y olvidos. R(t) = (1 + F·t/S)^(−c), c = w[20] de FSRS-6 (0.1542 por defecto), F = 0.9^(−1/c) − 1.
+- Cada repaso deja un registro (días desde el anterior, R predicha, recordó o no): con eso se arma la curva de olvido por categoría.
+- La curva medida ajusta la retención objetivo por categoría (0.9 ± 0.05 como máximo) si se olvida más rápido o más lento de lo que FSRS predice.
+- Las áreas de oportunidad del perfil siembran tarjetas prioritarias (por ejemplo, readbacks con el dato que más falló).
+- Exportar e importar: el avance lleva el campo repaso en la vista completa; Repaso.importar() mezcla tarjetas de otro teléfono quedándose con el repaso más reciente.
+- Pruebas: node tools/test_repaso_areas.js.
+
+### Audio crudo
+
+La app graba el micrófono sin cancelación de eco, sin supresión de ruido y sin control automático de ganancia, y guarda cada respuesta como WAV PCM de 16 bits mono a la frecuencia del teléfono (normalmente 48 kHz). Con permiso para guardar audio queda en este teléfono y en la cuenta; sin permiso no se guarda. El audio comprimido (opus) solo se usa durante la sesión para transcribir.

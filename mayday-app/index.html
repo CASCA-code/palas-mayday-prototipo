@@ -3,122 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0e10">
-<title>Práctica de inglés de radio</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0e10'/%3E%3Cg fill='%23f4f4f2'%3E%3Crect x='6' y='13' width='3' height='6' rx='1.5'/%3E%3Crect x='11' y='9' width='3' height='14' rx='1.5'/%3E%3Crect x='16' y='5' width='3' height='22' rx='1.5'/%3E%3Crect x='21' y='10' width='3' height='12' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#f4f3ef">
+<title>Inglés de radio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Cg fill='%23f4f3ef'%3E%3Crect x='6' y='13' width='3' height='6' rx='1.5'/%3E%3Crect x='11' y='9' width='3' height='14' rx='1.5'/%3E%3Crect x='16' y='5' width='3' height='22' rx='1.5'/%3E%3Crect x='21' y='10' width='3' height='12' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/app/apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-pantalla="hoy">
 <div class="app">
-<header class="top">
-  <div class="marca"><span>Inglés de radio</span><span class="racha" id="h-racha" aria-label="Días seguidos"></span></div>
-  <button type="button" class="icono-btn" id="h-ajustes" aria-label="Cuenta y ajustes"><span class="ico ico-settings" aria-hidden="true"></span></button>
-</header>
 
 <main id="hoy" class="pantalla">
+  <header class="top">
+    <span class="marca">Inglés de radio</span>
+    <span class="racha" id="h-racha"></span>
+  </header>
   <p class="aviso-dia" id="h-aviso" hidden></p>
 
-  <section class="ahora">
-    <p class="sub" id="h-sesion">Sesión de hoy</p>
-    <h1>Práctica<br>de radio</h1>
+  <section class="hoy">
+    <p class="fecha" id="h-fecha"></p>
+    <h1>Tu práctica de hoy</h1>
     <div class="onda onda-inicio" id="h-onda" aria-hidden="true"></div>
-    <div class="meta-sesion"><span id="h-meta"></span><span id="h-rep-mini"></span></div>
-    <button class="btn play" id="h-empezar"><span class="ico ico-play" aria-hidden="true"></span>Empezar</button>
-    <button class="btn sec voz-real" id="h-voz-real" type="button"><span class="ico ico-mic" aria-hidden="true"></span>Práctica con voz real<small>8 transmisiones de controladores de verdad</small></button>
+    <div class="lecturas" id="h-lecturas"></div>
   </section>
 
   <section class="bloque">
-    <div class="bloque-cab"><h2>A continuación</h2><span class="meta" id="h-plan-nota"></span></div>
+    <div class="cab"><h2>A continuación</h2><span class="meta" id="h-plan-nota"></span></div>
     <ol class="plan" id="h-plan"></ol>
   </section>
 
+  <button class="fila-btn" id="h-voz-real" type="button"><span><b>Voz real de controladores</b><small>8 transmisiones grabadas, con su acento y su prisa</small></span><i class="ico ico-chevron" aria-hidden="true"></i></button>
+
   <section class="bloque" id="h-perfil"></section>
-
-  <section class="bloque">
-    <div class="bloque-cab"><h2>Tus habilidades</h2></div>
-    <div id="h-niveles" class="habilidades"></div>
-  </section>
-
-  <section class="bloque">
-    <div class="bloque-cab"><h2>Repaso programado</h2></div>
-    <div id="h-repaso" class="repaso"></div>
-  </section>
-
   <section class="bloque" id="h-recordatorio"></section>
 
-  <details class="ajustes" id="h-ajustes-caja">
-    <summary><span class="ico ico-settings" aria-hidden="true"></span>Cuenta y ajustes</summary>
-    <div id="cuenta-slot"></div>
+  <div class="dock dock-hoy">
+    <button class="btn-play" id="h-empezar" type="button"><i class="ico ico-play" aria-hidden="true"></i><span>Empezar</span></button>
+  </div>
+</main>
+
+<main id="prog" class="pantalla" hidden>
+  <header class="top"><span class="marca">Progreso</span></header>
+  <div id="p-cuerpo"></div>
+</main>
+
+<main id="cuenta" class="pantalla" hidden>
+  <header class="top"><span class="marca">Cuenta</span></header>
+  <div id="cuenta-slot"></div>
+  <section class="bloque">
+    <div class="cab"><h2>Tus resultados de evaluación</h2></div>
     <label class="chk"><input type="checkbox" id="h-cons-mayday"> Autorizo que la app lea mis áreas de oportunidad de mi cuenta.</label>
-    <button class="btn sec" id="h-perfil-cuenta">Traer mis áreas de oportunidad</button>
-    <div class="campo"><label for="h-trans">Cómo te escucho</label>
+    <button class="btn sec" id="h-perfil-cuenta" type="button">Traer mis áreas de oportunidad</button>
+  </section>
+  <section class="bloque">
+    <div class="cab"><h2>Cómo te escucho</h2></div>
+    <div class="campo"><label for="h-trans" class="sr">Reconocimiento de voz</label>
       <select id="h-trans"><option value="auto">Automático</option><option value="webspeech">Reconocimiento del navegador</option><option value="whisper">Whisper en el teléfono</option><option value="whisper-atc">Whisper afinado con radio (experimental)</option><option value="escribir">Escribo lo que dije</option></select></div>
-    <details class="sub">
-      <summary>Otras formas de pasar datos</summary>
-      <div class="botones">
-        <button class="btn sec" id="h-perfil-local">Leer resultados guardados en este teléfono</button>
-        <label class="btn sec file">Importar resultados (.json)<input type="file" id="h-perfil-arch" accept="application/json"></label>
-        <button class="btn sec" id="h-exportar">Exportar mi avance (.json)</button>
-      </div>
-    </details>
-    <p class="msg" id="h-msg" role="status"></p>
+    <p class="nota" id="c-crudo"></p>
+    <p class="nota">Tu voz se graba tal cual sale del micrófono, sin filtros de ruido ni de volumen, para medir pausas y titubeos.</p>
+  </section>
+  <details class="bloque mas" id="h-ajustes-caja">
+    <summary>Otras formas de pasar datos</summary>
+    <div class="botones">
+      <button class="btn sec" id="h-perfil-local" type="button">Leer resultados guardados en este teléfono</button>
+      <label class="btn sec file">Importar resultados (.json)<input type="file" id="h-perfil-arch" accept="application/json"></label>
+      <button class="btn sec" id="h-exportar" type="button">Exportar mi avance (.json)</button>
+    </div>
   </details>
-  <p class="pie">Sesiones cortas todos los días. El repaso vuelve justo antes de que se olvide.</p>
+  <p class="msg" id="h-msg" role="status"></p>
   <p class="pie creditos">Voces reales de controladores: ATCOSIM (TU Graz y EUROCONTROL), UWB-ATCC (Univ. of West Bohemia, licencia CC BY-NC-SA 4.0) y ATCO2 test set (proyecto ATCO2). Solo para prototipo e investigación, sin uso comercial.</p>
 </main>
 
 <main id="ej" class="pantalla ej" hidden>
   <div class="ej-top">
-    <button class="icono-btn" id="e-salir" aria-label="Salir de la práctica"><span class="ico ico-x" aria-hidden="true"></span></button>
+    <button class="icono-btn" id="e-salir" type="button" aria-label="Salir de la práctica"><i class="ico ico-x" aria-hidden="true"></i></button>
     <div class="prog" role="progressbar" aria-label="Avance"><span id="e-barra"></span></div>
     <span class="e-num" id="e-num"></span>
   </div>
   <section class="pista" id="e-pista">
-    <p class="sub" id="e-pista-sub">Transmisión</p>
+    <div class="pista-cab"><span id="e-tipo"></span><span id="e-nivel"></span></div>
+    <p class="sr" id="e-pista-sub">Transmisión</p>
+    <button class="audio" id="e-play" type="button" aria-label="Escuchar"><span class="audio-ico"><i class="ico ico-play" aria-hidden="true"></i></span><span class="audio-t">Escuchar</span></button>
     <div class="onda" id="e-onda" aria-hidden="true"></div>
-    <div class="onda-pie"><span id="e-tipo"></span><span id="e-nivel"></span></div>
-    <div class="controles">
-      <button class="audio" id="e-play" aria-label="Escuchar"><span class="audio-ico"><span class="ico ico-play" aria-hidden="true"></span></span><span class="audio-t">Escuchar</span></button>
-    </div>
     <p class="cond" id="e-cond"></p>
   </section>
   <h1 id="e-titulo"></h1>
   <p class="instr" id="e-instr"></p>
   <div class="card-dato" id="e-tarjeta" hidden></div>
   <div class="opciones" id="e-opciones" hidden></div>
-  <div id="e-voz" hidden>
-    <button class="mic" id="e-mic"><span class="ico ico-mic" aria-hidden="true"></span><span>Toca para hablar</span></button>
-    <div class="nivel"><span id="e-nivel-mic"></span></div>
-    <p class="vivo" id="e-vivo"></p>
-    <details class="escribir"><summary>Prefiero escribirlo</summary>
-      <textarea id="e-texto" rows="3" placeholder="Escribe en inglés lo que dirías por radio"></textarea>
-      <button class="btn primario" id="e-enviar">Revisar</button>
-    </details>
-  </div>
   <div class="fb" id="e-fb" hidden aria-live="polite"></div>
-  <div class="ej-pie"><button class="btn primario grande" id="e-sig" hidden>Siguiente</button></div>
+  <div class="dock dock-ej">
+    <div id="e-voz" hidden>
+      <div class="nivel" aria-hidden="true"><span id="e-nivel-mic"></span></div>
+      <button class="mic" id="e-mic" type="button"><span class="mic-t">Toca para hablar</span><span class="mic-c"><i class="ico ico-mic" aria-hidden="true"></i></span></button>
+      <p class="vivo" id="e-vivo"></p>
+      <details class="escribir"><summary>Prefiero escribirlo</summary>
+        <textarea id="e-texto" rows="3" placeholder="Escribe en inglés lo que dirías por radio"></textarea>
+        <button class="btn primario" id="e-enviar" type="button">Revisar</button>
+      </details>
+    </div>
+    <button class="btn primario grande" id="e-sig" type="button" hidden>Siguiente</button>
+  </div>
 </main>
 
 <main id="fin" class="pantalla" hidden>
-  <div class="fin-cab"><span class="fin-ico"><span class="ico ico-check" aria-hidden="true"></span></span><h1>Listo por hoy</h1></div>
-  <div class="tarjeta" id="f-resumen"></div>
+  <header class="top"><span class="marca">Listo por hoy</span></header>
+  <div class="resumen" id="f-resumen"></div>
   <section class="bloque">
-    <div class="bloque-cab"><h2>Qué practicaste</h2></div>
-    <div id="f-detalle" class="habilidades"></div>
+    <div class="cab"><h2>Qué practicaste</h2></div>
+    <div id="f-detalle" class="detalle"></div>
   </section>
-  <div class="tarjeta aviso" id="f-banderas" hidden></div>
-  <div class="botones">
-    <button class="btn primario grande" id="f-inicio">Volver al inicio</button>
-    <button class="btn link" id="f-exportar">Exportar mi avance (.json)</button>
+  <div class="bloque aviso-lab" id="f-banderas" hidden></div>
+  <div class="dock dock-fin">
+    <button class="btn primario grande" id="f-inicio" type="button">Volver al inicio</button>
+    <button class="btn link" id="f-exportar" type="button">Exportar mi avance (.json)</button>
+    <p class="msg" id="f-msg" role="status"></p>
   </div>
-  <p class="msg" id="f-msg" role="status"></p>
 </main>
+
+<nav class="tabs" aria-label="Secciones">
+  <button type="button" data-ir="hoy" aria-current="page"><i class="ico ico-house" aria-hidden="true"></i><span>Hoy</span></button>
+  <button type="button" data-ir="prog"><i class="ico ico-activity" aria-hidden="true"></i><span>Progreso</span></button>
+  <button type="button" data-ir="cuenta" id="h-ajustes"><i class="ico ico-user" aria-hidden="true"></i><span>Cuenta</span></button>
+</nav>
 </div>
 
-<script src="../compartido/palas-config.js"></script>
+<script src="../compartido/config.js"></script>
 <script src="../vendor/supabase/supabase.min.js"></script>
 <script src="../compartido/cuenta.js"></script>
 <script src="../compartido/cuenta-ui.js"></script>
@@ -132,6 +143,8 @@
 <script src="js/repaso.js"></script>
 <script src="../compartido/sincronia.js"></script>
 <script src="../compartido/habla.js"></script>
+<script src="../compartido/areas-ingles.js"></script>
+<script src="../compartido/app-puente.js"></script>
 <script src="js/app.js"></script>
 <script src="../compartido/pwa.js"></script>
 <script src="js/pwa-ui.js"></script>

@@ -55,7 +55,9 @@ for c in M["clips"]:
     if dudoso: it["dudoso"] = True
     items.append(it)
 cab = "/* voz-real-banco.js — generado por tools/voz_real_banco.py desde compartido/audio_real/manifest.json. No editar a mano.\n   Audio: ATCOSIM (TU Graz / EUROCONTROL), UWB-ATCC (Univ. of West Bohemia, CC BY-NC-SA 4.0), ATCO2 test set (proyecto ATCO2). Solo prototipo e investigacion. */\n"
-js = cab + "window.PALAS_VOZ_REAL = " + json.dumps({"version": 1, "items": items}, ensure_ascii=False, separators=(",", ":")) + ";\nwindow.MAYDAY_VOZ_REAL = window.PALAS_VOZ_REAL;\n"
-for d in ("palas-lab/js", "mayday-app/js"):
-    open(os.path.join(RAIZ, d, "voz-real-banco.js"), "w", encoding="utf-8").write(js)
+datos_js = json.dumps({"version": 1, "items": items}, ensure_ascii=False, separators=(",", ":"))
+js = cab + "window.PALAS_VOZ_REAL = " + datos_js + ";\nwindow.MAYDAY_VOZ_REAL = window.PALAS_VOZ_REAL;\n"
+open(os.path.join(RAIZ, "palas-lab/js", "voz-real-banco.js"), "w", encoding="utf-8").write(js)
+# la app de práctica no lleva el nombre del laboratorio
+open(os.path.join(RAIZ, "mayday-app/js", "voz-real-banco.js"), "w", encoding="utf-8").write(cab + "window.MAYDAY_VOZ_REAL = " + datos_js + ";\n")
 print(len(items), "reactivos;", sum(1 for i in items if i.get("dudoso")), "dudosos;", len(js), "bytes")

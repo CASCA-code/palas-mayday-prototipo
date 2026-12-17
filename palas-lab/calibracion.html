@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calibración del puntaje de inglés · Laboratorio</title>
+
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("../fonts/hanken.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #111; font: 15px/1.5 "Hanken Grotesk", system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.cal { max-width: 1120px; margin: 0 auto; padding: 32px 24px 80px; }
+header.cal-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid #e6e6e3; padding-bottom: 16px; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -.015em; margin: 0; }
+h2 { font-size: 17px; font-weight: 600; margin: 40px 0 8px; }
+h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.nota { color: #6b6b6b; font-size: 13px; margin: 0 0 12px; max-width: 70ch; text-wrap: pretty; }
+a { color: #111; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, .btn { font: inherit; font-size: 14px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #d9d9d5; background: #fff; color: #111; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s ease, border-color .15s ease; }
+button:hover, .btn:hover { border-color: #111; }
+button:focus-visible, .btn:focus-within, input:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+button.pri { background: #111; color: #fff; border-color: #111; }
+.btn input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.btn { position: relative; }
+.estado { font-size: 13px; color: #6b6b6b; }
+.cajas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 32px; margin-top: 16px; }
+.hist svg { width: 100%; height: auto; display: block; }
+.hist .st { font-size: 12px; color: #6b6b6b; }
+.kpis { display: flex; gap: 40px; flex-wrap: wrap; margin: 12px 0; }
+.kpis div b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+.kpis div span { font-size: 13px; color: #6b6b6b; }
+.pesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; }
+.pesos fieldset { border: 0; padding: 0; margin: 0; }
+.pesos legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.pesos label { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 12px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #f0f0ed; }
+.pesos input { font: inherit; font-size: 14px; width: 96px; height: 34px; padding: 0 8px; border: 1px solid #d9d9d5; border-radius: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.pesos label.cambiado input { border-color: #111; font-weight: 600; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.t th, table.t td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid #efefec; }
+table.t thead th { color: #6b6b6b; font-weight: 500; }
+.vacio { color: #9a9a96; font-size: 14px; padding: 24px 0; }
+.aviso-cal { font-size: 13px; color: #6b6b6b; border-left: 2px solid #111; padding: 4px 0 4px 12px; margin: 16px 0 0; max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="cal">
+<header class="cal-cab">
+  <h1>Calibración del puntaje de inglés</h1>
+  <a href="analista.html">Volver al analista</a>
+</header>
+<p class="aviso-cal">Aquí no hay datos inventados: la página trabaja solo con las sesiones y evaluaciones de referencia que cargues. Los cambios se guardan en este navegador y los usan el laboratorio y la app de práctica que se abran en él. Todo es local; nada se sube.</p>
+
+<h2>Datos</h2>
+<p class="nota">Sesiones del laboratorio: el archivo «Descargar sesión completa» o «Exportar JSON» del analista (puedes elegir varios). Referencias: una evaluación humana por respuesta, en CSV con las columnas <code>sesion, n, puntaje_ref</code> (0–100) o <code>nivel_icao</code> (1–6). La plantilla sale de las sesiones cargadas.</p>
+<div class="acciones">
+  <label class="btn pri">Cargar sesiones (.json)<input type="file" id="c-ses" accept="application/json" multiple></label>
+  <label class="btn">Cargar referencias (.csv)<input type="file" id="c-ref" accept=".csv,text/csv"></label>
+  <button id="c-plantilla" disabled>Descargar plantilla de referencias</button>
+  <span class="estado" id="c-estado" role="status">Sin datos cargados.</span>
+</div>
+
+<h2>Distribuciones</h2>
+<p class="nota">Cómo se reparten los puntajes de cada respuesta con los pesos de abajo. Sirve para ver si el puntaje discrimina o se amontona.</p>
+<div id="c-dist" class="cajas"><p class="vacio">Carga una sesión para ver las distribuciones.</p></div>
+
+<h2>Acuerdo con las referencias</h2>
+<p class="nota">Error absoluto medio, correlación de Pearson y kappa de Cohen con el umbral de aprobado. Sin referencias no se calcula nada.</p>
+<div id="c-acuerdo"><p class="vacio">Sin referencias cargadas.</p></div>
+
+<h2>Pesos y umbrales</h2>
+<p class="nota">Cambia un número y todo se recalcula al momento. «Guardar» los aplica en este navegador. «Sugerir pesos» busca, con tus referencias, la combinación de pesos del inglés con menor error; revísala antes de guardar.</p>
+<div class="acciones" style="margin-bottom:16px">
+  <button class="pri" id="c-guardar">Guardar en este navegador</button>
+  <button id="c-sugerir" disabled>Sugerir pesos</button>
+  <button id="c-exportar">Exportar calibración (.json)</button>
+  <label class="btn">Importar calibración<input type="file" id="c-importar" accept="application/json"></label>
+  <button id="c-reset">Volver a los valores iniciales</button>
+  <span class="estado" id="c-msg" role="status"></span>
+</div>
+<div class="pesos" id="c-pesos"></div>
+
+<h2>Medidas de inglés bajo estrés con estos umbrales</h2>
+<p class="nota">Lo que revelarían las sesiones cargadas con los umbrales actuales.</p>
+<div id="c-medidas"><p class="vacio">Carga una sesión.</p></div>
+</div>
+<script src="../compartido/habla.js"></script>
+<script src="../compartido/areas-ingles.js"></script>
+<script src="js/calibracion.js"></script>
+</body>
+</html>
